@@ -222,8 +222,7 @@ window.addEventListener("DOMContentLoaded", () => {
     tl.to(escova, { x: xInicio, y: 120, rotation: 0, duration: tIni, ease: "power2.out" }, 0)
       .to(escova, { x: xFim, duration: tFim - tIni, ease: "none" }, tIni)
       .to(escova, { y: 225, duration: 0.25, repeat: 23, yoyo: true, ease: "sine.inOut" }, tIni)
-      .to(escova, { rotation: 4, duration: 0.5, repeat: 11, yoyo: true, ease: "sine.inOut" }, tIni)
-      .to(".cena__dica-a", { opacity: 0, duration: 0.4 }, 0.3);
+      .to(escova, { rotation: 4, duration: 0.5, repeat: 11, yoyo: true, ease: "sine.inOut" }, tIni);
 
     // Cada dente fica limpo quando a escova passa por ele
     dentes.forEach((d, i) => {
@@ -242,8 +241,27 @@ window.addEventListener("DOMContentLoaded", () => {
       .to(q(".dente__espuma circle"), { scale: 1.4, opacity: 0, duration: 0.5, stagger: 0.01 }, tFim)
       .to(q(".cena__brilho"), { scale: 1, rotation: 0, duration: 0.6, stagger: 0.07, ease: "back.out(3)" }, tFim + 0.2)
       .to(dentes, { y: -22, duration: 0.25, stagger: 0.08, repeat: 1, yoyo: true, ease: "power2.out" }, tFim + 0.4)
-      .fromTo(".cena__dica-b", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5 }, tFim + 0.5)
       .to({}, { duration: 0.8 }); // pausa curta antes de soltar a página
+
+    // Legendas que trocam conforme a escova avança (uma frase por vez)
+    const legendas = [...q(".cena__legenda")];
+    const tp = centros.map(passa);             // momento em que a escova passa em cada dente
+    const janelas = [                          // [entra, sai] de cada legenda
+      [0, 0.6],
+      [tp[0] - 0.6, tp[1] + 0.4],
+      [tp[1] + 0.6, tp[2] + 0.5],
+      [tp[2] + 0.7, tFim - 0.3],
+      [tFim + 0.5, null],
+    ];
+    gsap.set(legendas[0], { autoAlpha: 1 });
+    janelas.forEach(([entra, sai], i) => {
+      const el = legendas[i];
+      if (i > 0) tl.fromTo(el, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out" }, entra);
+      if (sai !== null) tl.to(el, { autoAlpha: 0, y: -14, duration: 0.3, ease: "power2.in" }, sai);
+    });
+
+    // Barra de progresso acompanha a cena inteira
+    tl.fromTo(cena.querySelector(".cena__progresso span"), { scaleX: 0 }, { scaleX: 1, ease: "none", duration: tl.duration() }, 0);
   }
 
   // Entrada do hero com o "sorriso" se desenhando (agora dispara quando o hero aparece)
