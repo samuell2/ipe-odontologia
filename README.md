@@ -11,15 +11,14 @@ Site estático (HTML, CSS e JS puros, sem build). Publicado na Vercel a partir d
 
 ## O que ainda falta preencher
 
-1. **Fotos do Dr. Flavio**: substitua os arquivos em `img/fotos/` e troque a extensão no `index.html` (procure por `TROCAR`).
+1. **Fotos do Dr. Flavio**: a foto do topo (fundo inteiro) já é a real: `img/fotos/dr-flavio-1600.webp`/`.jpg` e `dr-flavio-900.webp`/`.jpg` (versão leve para celular), mais `dr-flavio-og.jpg` (prévia ao compartilhar o link). As demais ainda são imagens padrão: substitua os arquivos e troque a extensão no `index.html` (procure por `TROCAR`).
    | Arquivo atual | Onde aparece | Formato |
    |---|---|---|
-   | `dr-flavio-retrato.svg` | Topo do site, em destaque | Vertical, 1200 × 1500 px |
    | `dr-flavio-atendendo.svg` | Seção "Quem vai cuidar de você" (foto grande) | Vertical, 1200 × 1500 px |
    | `dr-flavio-consultorio.svg` | Seção "Quem vai cuidar de você" | Quadrada, 1200 × 1200 px |
    | `consultorio-detalhe.svg` | Seção "Quem vai cuidar de você" | Quadrada, 1200 × 1200 px |
 
-   Use JPG ou WebP com até ~300 KB cada. A primeira também aparece no `og:image` (prévia ao compartilhar o link).
+   Use JPG ou WebP com até ~300 KB cada.
 2. **CRO**: troque `CRO-MG 00.000` no topo, na seção Sobre e no rodapé (obrigatório pelo Código de Ética do CFO).
 3. **Formação e especialização**: na seção Sobre (procure por `a preencher`).
 4. **Endereço e mapa**: hoje apontam para a Igreja Matriz de São Domingos, só como exemplo. Troque o endereço, o `src` do `<iframe>` e os dados estruturados no `<head>`.
@@ -27,15 +26,15 @@ Site estático (HTML, CSS e JS puros, sem build). Publicado na Vercel a partir d
 
 ## Agendamento pelo site
 
-A pessoa escolhe serviço, dia e horário, digita o nome e o site abre o WhatsApp (34) 98859-8223 com a mensagem pronta. Nada é salvo no site; o horário só fica confirmado quando o consultório responder.
+A pessoa escolhe o serviço numa lista (com a duração de cada um), o dia num calendário mensal e o horário, digita o nome e o site abre o WhatsApp (34) 98859-8223 com a mensagem pronta. Nada é salvo no site; o horário só fica confirmado quando o consultório responder.
 
 No começo do `js/main.js`, no objeto `CONFIG`, dá para mudar:
 - `whatsapp`: número que recebe os pedidos (DDI + DDD, só dígitos)
 - `horarios`: horários oferecidos por dia da semana (0 = domingo … 6 = sábado)
-- `diasAFrente`: quantos dias aparecem para escolher
+- `diasAFrente`: até quantos dias à frente dá para agendar (o calendário bloqueia o resto)
 - `antecedenciaHoras`: folga mínima para horários do mesmo dia
 - `datasFechadas`: feriados e folgas (`AAAA-MM-DD`)
 
-Os serviços ficam no `index.html`, na seção `id="agendar"`. Os botões "Agendar" dos cartões de tratamento usam `data-servico`, que precisa ser igual ao `value` do serviço.
+Os serviços ficam no `index.html`, na seção `id="agendar"`; a duração de cada um está no atributo `data-duracao` e no texto ao lado (valores fictícios, confirmar com o Dr. Flavio). Os botões "Agendar" dos cartões de tratamento usam `data-servico`, que precisa ser igual ao `value` do serviço.
 
 O site não sabe quais horários já estão ocupados: ele mostra a grade fixa do `CONFIG`. Para mostrar a disponibilidade real, seria preciso ligar a uma agenda online (Google Agenda, Calendly etc.).

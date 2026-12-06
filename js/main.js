@@ -18,7 +18,7 @@ const CONFIG = {
     5: ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
     6: ["08:00", "09:00", "10:00", "11:00", "12:00"],
   },
-  diasAFrente: 21,          // quantos dias aparecem para escolher
+  diasAFrente: 60,          // até quantos dias à frente dá para agendar
   antecedenciaHoras: 2,     // horários de hoje só aparecem com essa folga
   // Feriados e dias sem atendimento (AAAA-MM-DD)
   datasFechadas: ["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01"],
@@ -92,21 +92,41 @@ function horariosDoDia(data) {
   });
 }
 
-function montaDias() {
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-  let html = "";
-  for (let i = 0; i < CONFIG.diasAFrente; i++) {
-    const d = new Date(hoje);
-    d.setDate(hoje.getDate() + i);
-    if (!CONFIG.horarios[d.getDay()]) continue;          // dia sem atendimento nem aparece
-    const livre = horariosDoDia(d).length > 0;
-    const rotulo = i === 0 ? "hoje" : i === 1 ? "amanhã" : fmtDiaSemana.format(d).replace(".", "");
-    html += `<label class="dia"><input type="radio" name="dia" value="${iso(d)}"${livre ? "" : " disabled"}>` +
-      `<span><small>${rotulo}</small><b>${String(d.getDate()).padStart(2, "0")}</b><small>${d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</small></span></label>`;
+// Calendário mensal
+const calMes = document.getElementById("cal-mes");
+const calAnt = document.getElementById("cal-ant");
+const calProx = document.getElementById("cal-prox");
+const fmtMes = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
+const hoje0 = new Date(); hoje0.setHours(0, 0, 0, 0);
+const limite = new Date(hoje0); limite.setDate(hoje0.getDate() + CONFIG.diasAFrente);
+let mesVisivel = new Date(hoje0.getFullYear(), hoje0.getMonth(), 1);
+
+function montaDias(direcao = 0) {
+  const ano = mesVisivel.getFullYear(), mes = mesVisivel.getMonth();
+  const selecionado = marcado("dia");
+  const totalDias = new Date(ano, mes + 1, 0).getDate();
+  let html = '<span class="calendario__vazio"></span>'.repeat(new Date(ano, mes, 1).getDay());
+  for (let n = 1; n <= totalDias; n++) {
+    const d = new Date(ano, mes, n);
+    const dentro = d >= hoje0 && d <= limite;
+    const livre = dentro && horariosDoDia(d).length > 0;
+    const ehHoje = iso(d) === iso(hoje0);
+    const rotulo = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + (livre ? "" : ", sem horários");
+    html += `<label class="calendario__dia${ehHoje ? " calendario__dia--hoje" : ""}" title="${livre ? "" : "Sem atendimento"}">` +
+      `<input type="radio" name="dia" value="${iso(d)}" aria-label="${rotulo}"${livre ? "" : " disabled"}${selecionado === iso(d) ? " checked" : ""}>` +
+      `<span>${n}</span></label>`;
   }
   diasEl.innerHTML = html;
+  const nomeMes = fmtMes.format(mesVisivel);
+  calMes.textContent = nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1);
+  calAnt.disabled = ano === hoje0.getFullYear() && mes === hoje0.getMonth();
+  calProx.disabled = new Date(ano, mes + 1, 1) > limite;
+  if (direcao && window.gsap && !reduzMovimento) {
+    gsap.from(diasEl.children, { opacity: 0, x: 18 * direcao, duration: 0.35, stagger: 0.008, ease: "power2.out" });
+  }
 }
+calAnt.addEventListener("click", () => { mesVisivel.setMonth(mesVisivel.getMonth() - 1); montaDias(-1); });
+calProx.addEventListener("click", () => { mesVisivel.setMonth(mesVisivel.getMonth() + 1); montaDias(1); });
 
 function montaHorarios(dataIso) {
   const lista = horariosDoDia(deIso(dataIso));
@@ -124,15 +144,29 @@ function montaHorarios(dataIso) {
     .map(([nome, hs]) => `<p class="horarios__grupo">${nome}</p>` +
       hs.map((h) => `<label class="hora"><input type="radio" name="horario" value="${h}"><span>${h.replace(":", "h")}</span></label>`).join(""))
     .join("");
+  if (window.gsap && !reduzMovimento) {
+    gsap.from(horariosEl.querySelectorAll(".hora, .horarios__grupo"), { opacity: 0, y: 10, duration: 0.3, stagger: 0.025, ease: "power2.out" });
+  }
 }
 
 const marcado = (nome) => agendaForm.querySelector(`input[name="${nome}"]:checked`)?.value || "";
 
+function duracaoServico() {
+  return agendaForm.querySelector('input[name="servico"]:checked')?.dataset.duracao || "";
+}
+
+function escreve(id, texto) {
+  const el = document.getElementById(id);
+  if (el.textContent === texto) return;
+  el.textContent = texto;
+  el.classList.remove("pisca"); void el.offsetWidth; el.classList.add("pisca");
+}
+
 function atualizaResumo() {
-  const dia = marcado("dia"), hora = marcado("horario");
-  document.getElementById("r-servico").textContent = marcado("servico") || "—";
-  document.getElementById("r-dia").textContent = dia ? fmtDiaCurto.format(deIso(dia)).replace(".", "") : "—";
-  document.getElementById("r-horario").textContent = hora ? hora.replace(":", "h") : "—";
+  const dia = marcado("dia"), hora = marcado("horario"), servico = marcado("servico");
+  escreve("r-servico", servico ? `${servico} · ${duracaoServico()}` : "—");
+  escreve("r-dia", dia ? fmtDiaCurto.format(deIso(dia)).replace(".", "") : "—");
+  escreve("r-horario", hora ? hora.replace(":", "h") : "—");
 }
 
 function erroEtapa(id, texto) {
@@ -144,6 +178,7 @@ function erroEtapa(id, texto) {
 
 agendaForm.addEventListener("change", (e) => {
   if (e.target.name === "dia") montaHorarios(e.target.value);
+  if (e.target.name === "dia" || e.target.name === "servico") erroEtapa("etapa-horario", "");
   if (e.target.name === "servico") erroEtapa("etapa-servico", "");
   if (e.target.name === "dia") erroEtapa("etapa-dia", "");
   if (e.target.name === "horario") erroEtapa("etapa-horario", "");
@@ -180,7 +215,7 @@ agendaForm.addEventListener("submit", (e) => {
   const obs = f.obs.value.trim();
   const texto =
     "Olá, Dr. Flavio! Gostaria de agendar um horário pelo site.\n\n" +
-    `*Serviço:* ${servico}\n` +
+    `*Serviço:* ${servico} (${duracaoServico()})\n` +
     `*Dia:* ${fmtDiaLongo.format(deIso(dia))}\n` +
     `*Horário:* ${horario}\n` +
     `*Nome:* ${nome}` +
@@ -226,24 +261,85 @@ window.addEventListener("DOMContentLoaded", () => {
   if (!window.gsap || reduzMovimento) return;
   gsap.registerPlugin(ScrollTrigger);
 
-  // Momento principal: nome entra, o "sorriso" se desenha e a foto se revela
+  // Momento principal: a foto se aproxima, o nome sobe e o "sorriso" se desenha
   const arco = document.querySelector(".sorriso path");
   const comprimento = arco.getTotalLength();
   gsap.set(arco, { strokeDasharray: comprimento, strokeDashoffset: comprimento });
 
   gsap.timeline({ defaults: { ease: "power3.out" } })
-    .from(".hero__sobre", { opacity: 0, y: 12, duration: 0.6 })
-    .from(".hero__titulo .linha > span", { yPercent: 110, duration: 1, stagger: 0.12 }, "-=0.3")
-    .from(".hero__foto .moldura", { clipPath: "inset(100% 0 0 0 round 999px 999px 28px 28px)", duration: 1.2, ease: "power3.inOut" }, 0.1)
-    .from(".hero__foto .moldura img", { scale: 1.15, duration: 1.6 }, 0.1)
-    .to(arco, { strokeDashoffset: 0, duration: 1.1, ease: "power2.inOut" }, "-=0.9")
-    .from(".hero__lead, .hero__acoes", { opacity: 0, y: 16, duration: 0.7, stagger: 0.1 }, "-=0.7")
-    .from(".selo", { opacity: 0, y: 20, duration: 0.7 }, "-=0.5");
+    .from(".hero__fundo img", { scale: 1.18, opacity: 0, duration: 1.8, ease: "power2.out" }, 0)
+    .from(".hero__sobre", { opacity: 0, y: 14, duration: 0.6 }, 0.3)
+    .from(".hero__titulo .linha > span", { yPercent: 110, duration: 1, stagger: 0.12 }, 0.4)
+    .to(arco, { strokeDashoffset: 0, duration: 1.1, ease: "power2.inOut" }, 0.9)
+    .from(".hero__lead, .hero__acoes, .hero__cro", { opacity: 0, y: 18, duration: 0.7, stagger: 0.1 }, 1.1)
+    .from(".hero__rolar", { opacity: 0, duration: 0.6 }, 1.6);
 
-  // Fotos da seção Sobre aparecem ao rolar
+  // Foto do topo se move mais devagar que a página (parallax) e o texto some ao rolar
+  gsap.to(".hero__fundo img", {
+    yPercent: 12, ease: "none",
+    scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true },
+  });
+  gsap.to(".hero__conteudo", {
+    y: -60, opacity: 0.2, ease: "none",
+    scrollTrigger: { trigger: ".hero", start: "center top+=30%", end: "bottom top", scrub: true },
+  });
+
+  // Rótulos e títulos das seções entram ao rolar
+  gsap.utils.toArray(".rotulo, .secao h2, .secao__cabeca p, .agendar__cabeca > p:last-child, .sobre__texto > p, .comparar__texto p").forEach((el) => {
+    gsap.from(el, { scrollTrigger: { trigger: el, start: "top 88%" }, opacity: 0, y: 28, duration: 0.8, ease: "power3.out" });
+  });
+
+  // Faixa de informações
+  gsap.from(".faixa li", {
+    scrollTrigger: { trigger: ".faixa", start: "top 90%" },
+    opacity: 0, y: 16, duration: 0.5, stagger: 0.08, ease: "power2.out",
+  });
+
+  // Fotos da seção Sobre: entram em sequência e flutuam levemente com a rolagem
   gsap.from(".sobre__foto", {
     scrollTrigger: { trigger: ".sobre__fotos", start: "top 80%" },
-    opacity: 0, y: 30, duration: 0.8, stagger: 0.12, ease: "power2.out",
+    opacity: 0, y: 40, scale: 0.96, duration: 0.9, stagger: 0.12, ease: "power3.out",
+  });
+  gsap.utils.toArray(".sobre__foto").forEach((el, i) => {
+    gsap.to(el, { y: i === 0 ? -24 : 18, ease: "none", scrollTrigger: { trigger: ".sobre", start: "top bottom", end: "bottom top", scrub: true } });
+  });
+  gsap.from(".sobre__dados div, .sobre__texto .botao", {
+    scrollTrigger: { trigger: ".sobre__dados", start: "top 88%" },
+    opacity: 0, x: -20, duration: 0.5, stagger: 0.08, ease: "power2.out",
+  });
+
+  // Cartões de tratamento
+  gsap.from(".trat", {
+    scrollTrigger: { trigger: ".tratamentos__swiper", start: "top 85%" },
+    opacity: 0, y: 40, duration: 0.7, stagger: 0.08, ease: "power3.out",
+  });
+
+  // Agendamento: etapas, lista de serviços e resumo
+  gsap.from(".agenda-form__passos, .resumo", {
+    scrollTrigger: { trigger: ".agenda-form", start: "top 85%" },
+    opacity: 0, y: 40, duration: 0.8, stagger: 0.15, ease: "power3.out",
+  });
+  gsap.from(".servico", {
+    scrollTrigger: { trigger: ".servicos", start: "top 85%" },
+    opacity: 0, x: -24, duration: 0.45, stagger: 0.05, ease: "power2.out",
+  });
+  gsap.from(".calendario__dias > *", {
+    scrollTrigger: { trigger: ".calendario", start: "top 85%" },
+    opacity: 0, scale: 0.6, duration: 0.35, stagger: { each: 0.012, from: "start" }, ease: "back.out(2)",
+  });
+
+  // Dúvidas e localização
+  gsap.from(".duvidas details", {
+    scrollTrigger: { trigger: ".duvidas__lista", start: "top 85%" },
+    opacity: 0, y: 20, duration: 0.5, stagger: 0.08, ease: "power2.out",
+  });
+  gsap.from(".mapa", {
+    scrollTrigger: { trigger: ".mapa", start: "top 85%" },
+    clipPath: "inset(0 0 100% 0 round 28px)", duration: 1.1, ease: "power3.inOut",
+  });
+  gsap.from(".local__dados div", {
+    scrollTrigger: { trigger: ".local__dados", start: "top 88%" },
+    opacity: 0, x: -20, duration: 0.5, stagger: 0.08, ease: "power2.out",
   });
 
   // Recalcula posições depois que as fontes carregam (o título muda de altura)

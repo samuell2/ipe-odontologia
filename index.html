@@ -8,8 +8,8 @@
   <meta property="og:title" content="Dr. Flavio Schvartz Meireles | Dentista em Araxá, MG">
   <meta property="og:description" content="Atendimento feito pessoalmente pelo Dr. Flavio, do primeiro exame ao fim do tratamento. Escolha o serviço, o dia e o horário pelo site.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="img/fotos/dr-flavio-retrato.svg">
-  <meta name="theme-color" content="#0B2E59">
+  <meta property="og:image" content="img/fotos/dr-flavio-og.jpg">
+  <meta name="theme-color" content="#1F3A32">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +24,7 @@
     "@context": "https://schema.org",
     "@type": "Dentist",
     "name": "Dr. Flavio Schvartz Meireles",
-    "image": "img/fotos/dr-flavio-retrato.svg",
+    "image": "img/fotos/dr-flavio-og.jpg",
     "address": {
       "@type": "PostalAddress",
       "streetAddress": "Praça São Domingos, s/n, Centro",
@@ -44,7 +44,7 @@
   <header class="topo" id="topo">
     <div class="topo__inner">
       <a href="#" class="marca" aria-label="Dr. Flavio Schvartz Meireles, início">
-        <svg class="marca__icone" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><path fill="#4CB3F5" d="M14 9c-4 0-6.5 3-6.5 7.5 0 5.5 2.5 8.5 3.8 14.6.6 3 1.8 4.9 3.7 4.9s2.5-3.7 3.1-6.7c.6-2.4 1.2-3.7 1.9-3.7s1.3 1.3 1.9 3.7c.6 3 1.2 6.7 3.1 6.7s3.1-1.9 3.7-4.9c1.3-6.1 3.8-9.1 3.8-14.6C32.5 12 30 9 26 9c-3 0-4.2 1.8-6 1.8S17 9 14 9Z"/></svg>
+        <svg class="marca__icone" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><path fill="#C99263" d="M14 9c-4 0-6.5 3-6.5 7.5 0 5.5 2.5 8.5 3.8 14.6.6 3 1.8 4.9 3.7 4.9s2.5-3.7 3.1-6.7c.6-2.4 1.2-3.7 1.9-3.7s1.3 1.3 1.9 3.7c.6 3 1.2 6.7 3.1 6.7s3.1-1.9 3.7-4.9c1.3-6.1 3.8-9.1 3.8-14.6C32.5 12 30 9 26 9c-3 0-4.2 1.8-6 1.8S17 9 14 9Z"/></svg>
         <span class="marca__texto"><strong>Dr. Flavio Schvartz Meireles</strong><em>Cirurgião-dentista · Araxá</em></span>
       </a>
 
@@ -55,7 +55,7 @@
         <a href="#localizacao">Localização</a>
       </nav>
 
-      <a class="botao botao--celeste topo__cta" href="#agendar">Agendar</a>
+      <a class="botao botao--madeira topo__cta" href="#agendar">Agendar</a>
       <button class="menu-toggle" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
         <span></span><span></span>
       </button>
@@ -64,9 +64,15 @@
 
   <main id="conteudo">
 
-    <!-- HERO: nome e foto do Dr. Flavio -->
-    <section class="hero">
-      <div class="hero__texto">
+    <!-- HERO: foto do Dr. Flavio ocupando todo o fundo -->
+    <section class="hero" id="inicio">
+      <div class="hero__fundo" aria-hidden="true">
+        <picture>
+          <source type="image/webp" srcset="img/fotos/dr-flavio-900.webp 900w, img/fotos/dr-flavio-1600.webp 1600w" sizes="(max-width: 960px) 100vw, 70vw">
+          <img src="img/fotos/dr-flavio-1600.jpg" srcset="img/fotos/dr-flavio-900.jpg 900w, img/fotos/dr-flavio-1600.jpg 1600w" sizes="(max-width: 960px) 100vw, 70vw" width="1600" height="2133" alt="" fetchpriority="high">
+        </picture>
+      </div>
+      <div class="hero__conteudo">
         <p class="hero__sobre">Cirurgião-dentista em Araxá, MG</p>
         <h1 class="hero__titulo">
           <span class="linha"><span>Dr. Flavio</span></span>
@@ -78,21 +84,12 @@
         </svg>
         <p class="hero__lead">Você é atendido pelo próprio Dr. Flavio, do primeiro exame ao fim do tratamento. Consultas sem pressa, plano por escrito antes de começar e horários até as 20h.</p>
         <div class="hero__acoes">
-          <a class="botao botao--celeste" href="#agendar">Escolher dia e horário</a>
-          <a class="botao botao--linha" href="#tratamentos">Ver tratamentos</a>
+          <a class="botao botao--madeira" href="#agendar">Escolher dia e horário</a>
+          <a class="botao botao--claro" href="#tratamentos">Ver tratamentos</a>
         </div>
+        <p class="hero__cro">CRO-MG 00.000</p>
       </div>
-
-      <figure class="hero__foto">
-        <div class="moldura moldura--arco">
-          <!-- TROCAR: foto do Dr. Flavio (retrato vertical, 1200 × 1500 px) -->
-          <img src="img/fotos/dr-flavio-retrato.svg" width="1200" height="1500" alt="Dr. Flavio Schvartz Meireles, cirurgião-dentista">
-        </div>
-        <figcaption class="selo">
-          <strong>Dr. Flavio Schvartz Meireles</strong>
-          <span>CRO-MG 00.000</span>
-        </figcaption>
-      </figure>
+      <a class="hero__rolar" href="#sobre" aria-label="Rolar para conhecer o Dr. Flavio"><span></span></a>
     </section>
 
     <!-- FAIXA DE CONFIANÇA -->
@@ -133,7 +130,7 @@
           <div><dt>Especialização</dt><dd class="a-preencher">a preencher</dd></div>
           <div><dt>Registro</dt><dd>CRO-MG 00.000</dd></div>
         </dl>
-        <a class="botao botao--marinho" href="#agendar">Agendar com o Dr. Flavio</a>
+        <a class="botao botao--verde" href="#agendar">Agendar com o Dr. Flavio</a>
       </div>
     </section>
 
@@ -162,14 +159,14 @@
             <a class="trat__agendar" href="#agendar" data-servico="Limpeza e prevenção">Agendar limpeza e prevenção <span aria-hidden="true">→</span></a>
           </article>
           <article class="swiper-slide trat">
-            <div class="trat__img trat__img--celeste"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 10c-6 0-10 5-10 12 0 9 4 14 6 24 1 5 3 8 6 8s4-6 5-11c1-4 2-6 5-6s4 2 5 6c1 5 2 11 5 11s5-3 6-8c2-10 6-15 6-24 0-7-4-12-10-12-5 0-7 3-12 3s-7-3-12-3Z"/><circle cx="50" cy="12" r="5" class="brilho"/></svg></div>
+            <div class="trat__img trat__img--madeira"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 10c-6 0-10 5-10 12 0 9 4 14 6 24 1 5 3 8 6 8s4-6 5-11c1-4 2-6 5-6s4 2 5 6c1 5 2 11 5 11s5-3 6-8c2-10 6-15 6-24 0-7-4-12-10-12-5 0-7 3-12 3s-7-3-12-3Z"/><circle cx="50" cy="12" r="5" class="brilho"/></svg></div>
             <h3>Clareamento</h3>
             <p>Caseiro com moldeira, de consultório ou combinado. Avaliamos a sensibilidade antes de indicar.</p>
             <dl><div><dt>Duração</dt><dd>2 a 3 semanas</dd></div><div><dt>Sessões</dt><dd>1 a 3</dd></div></dl>
             <a class="trat__agendar" href="#agendar" data-servico="Clareamento">Agendar clareamento <span aria-hidden="true">→</span></a>
           </article>
           <article class="swiper-slide trat">
-            <div class="trat__img trat__img--gelo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="22" width="12" height="20" rx="5"/><rect x="20" y="20" width="12" height="24" rx="5"/><rect x="34" y="20" width="12" height="24" rx="5"/><rect x="48" y="22" width="10" height="20" rx="5"/><path d="M4 32h56" class="fio"/></svg></div>
+            <div class="trat__img trat__img--areia"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="22" width="12" height="20" rx="5"/><rect x="20" y="20" width="12" height="24" rx="5"/><rect x="34" y="20" width="12" height="24" rx="5"/><rect x="48" y="22" width="10" height="20" rx="5"/><path d="M4 32h56" class="fio"/></svg></div>
             <h3>Aparelho e alinhadores</h3>
             <p>Aparelho fixo, autoligado ou alinhadores transparentes, com simulação digital do resultado.</p>
             <dl><div><dt>Duração</dt><dd>12 a 30 meses</dd></div><div><dt>Manutenção</dt><dd>mensal</dd></div></dl>
@@ -183,14 +180,14 @@
             <a class="trat__agendar" href="#agendar" data-servico="Implantes">Agendar implantes <span aria-hidden="true">→</span></a>
           </article>
           <article class="swiper-slide trat">
-            <div class="trat__img trat__img--celeste"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 16c-5 0-8 4-8 9 0 7 3 11 5 18 1 4 2 6 4 6s3-4 4-8c1-3 2-4 5-4s4 1 5 4c1 4 2 8 4 8s3-2 4-6c2-7 5-11 5-18 0-5-3-9-8-9-4 0-6 2-10 2s-6-2-10-2Z"/><circle cx="26" cy="28" r="2" class="olho"/><circle cx="38" cy="28" r="2" class="olho"/><path d="M27 34c3 3 7 3 10 0" class="fio"/></svg></div>
+            <div class="trat__img trat__img--madeira"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 16c-5 0-8 4-8 9 0 7 3 11 5 18 1 4 2 6 4 6s3-4 4-8c1-3 2-4 5-4s4 1 5 4c1 4 2 8 4 8s3-2 4-6c2-7 5-11 5-18 0-5-3-9-8-9-4 0-6 2-10 2s-6-2-10-2Z"/><circle cx="26" cy="28" r="2" class="olho"/><circle cx="38" cy="28" r="2" class="olho"/><path d="M27 34c3 3 7 3 10 0" class="fio"/></svg></div>
             <h3>Odontopediatria</h3>
             <p>Consulta curta e tranquila para a criança se acostumar. Primeira visita recomendada até 1 ano de idade.</p>
             <dl><div><dt>Duração</dt><dd>30 min</dd></div><div><dt>Idade</dt><dd>0 a 12 anos</dd></div></dl>
             <a class="trat__agendar" href="#agendar" data-servico="Odontopediatria">Agendar consulta infantil <span aria-hidden="true">→</span></a>
           </article>
           <article class="swiper-slide trat">
-            <div class="trat__img trat__img--gelo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 10c-6 0-10 5-10 12 0 9 4 14 6 24 1 5 3 8 6 8s4-6 5-11c1-4 2-6 5-6s4 2 5 6c1 5 2 11 5 11s5-3 6-8c2-10 6-15 6-24 0-7-4-12-10-12-5 0-7 3-12 3s-7-3-12-3Z"/><path d="M26 22v24M38 22v24" class="fio"/></svg></div>
+            <div class="trat__img trat__img--areia"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 10c-6 0-10 5-10 12 0 9 4 14 6 24 1 5 3 8 6 8s4-6 5-11c1-4 2-6 5-6s4 2 5 6c1 5 2 11 5 11s5-3 6-8c2-10 6-15 6-24 0-7-4-12-10-12-5 0-7 3-12 3s-7-3-12-3Z"/><path d="M26 22v24M38 22v24" class="fio"/></svg></div>
             <h3>Tratamento de canal</h3>
             <p>Feito com microscópio e localizador apical, em geral em uma única sessão.</p>
             <dl><div><dt>Duração</dt><dd>1 a 2 h</dd></div><div><dt>Sessões</dt><dd>1 a 2</dd></div></dl>
@@ -220,23 +217,32 @@
         <div class="agenda-form__passos">
           <fieldset class="etapa" id="etapa-servico">
             <legend><span class="etapa__num">1</span> Serviço</legend>
-            <div class="opcoes opcoes--servico">
-              <label class="opcao"><input type="radio" name="servico" value="Avaliação (primeira consulta)"><span>Avaliação (primeira consulta)</span></label>
-              <label class="opcao"><input type="radio" name="servico" value="Limpeza e prevenção"><span>Limpeza e prevenção</span></label>
-              <label class="opcao"><input type="radio" name="servico" value="Clareamento"><span>Clareamento</span></label>
-              <label class="opcao"><input type="radio" name="servico" value="Aparelho e alinhadores"><span>Aparelho e alinhadores</span></label>
-              <label class="opcao"><input type="radio" name="servico" value="Implantes"><span>Implantes</span></label>
-              <label class="opcao"><input type="radio" name="servico" value="Tratamento de canal"><span>Tratamento de canal</span></label>
-              <label class="opcao"><input type="radio" name="servico" value="Restaurações"><span>Restaurações</span></label>
-              <label class="opcao"><input type="radio" name="servico" value="Odontopediatria"><span>Consulta para criança</span></label>
-              <label class="opcao"><input type="radio" name="servico" value="Urgência (dor ou fratura)"><span>Urgência (dor ou fratura)</span></label>
+            <div class="servicos" role="presentation">
+              <label class="servico"><input type="radio" name="servico" value="Avaliação (primeira consulta)" data-duracao="50 min"><span class="servico__nome"><b>Avaliação (primeira consulta)</b><small>Exame completo e plano por escrito</small></span><span class="servico__tempo">50 min</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Limpeza e prevenção" data-duracao="40 min"><span class="servico__nome"><b>Limpeza e prevenção</b><small>Tártaro, polimento e flúor</small></span><span class="servico__tempo">40 min</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Clareamento" data-duracao="1h30"><span class="servico__nome"><b>Clareamento</b><small>Sessão de consultório</small></span><span class="servico__tempo">1h30</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Aparelho e alinhadores" data-duracao="50 min"><span class="servico__nome"><b>Aparelho e alinhadores</b><small>Avaliação ou manutenção</small></span><span class="servico__tempo">50 min</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Implantes" data-duracao="1h"><span class="servico__nome"><b>Implantes</b><small>Avaliação com planejamento</small></span><span class="servico__tempo">1h</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Tratamento de canal" data-duracao="1h30"><span class="servico__nome"><b>Tratamento de canal</b><small>Sessão com microscópio</small></span><span class="servico__tempo">1h30</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Restaurações" data-duracao="45 min"><span class="servico__nome"><b>Restaurações</b><small>Resina na cor do dente</small></span><span class="servico__tempo">45 min</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Odontopediatria" data-duracao="30 min"><span class="servico__nome"><b>Consulta para criança</b><small>A partir do primeiro dentinho</small></span><span class="servico__tempo">30 min</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Urgência (dor ou fratura)" data-duracao="30 min"><span class="servico__nome"><b>Urgência (dor ou fratura)</b><small>Atendimento no mesmo dia, se houver vaga</small></span><span class="servico__tempo">30 min</span></label>
             </div>
             <p class="etapa__erro" aria-live="polite"></p>
           </fieldset>
 
           <fieldset class="etapa" id="etapa-dia">
             <legend><span class="etapa__num">2</span> Dia</legend>
-            <div class="dias" id="dias"><!-- preenchido pelo js/main.js --></div>
+            <div class="calendario" id="calendario">
+              <div class="calendario__topo">
+                <button type="button" class="calendario__nav" id="cal-ant" aria-label="Mês anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+                <p class="calendario__mes" id="cal-mes" aria-live="polite"></p>
+                <button type="button" class="calendario__nav" id="cal-prox" aria-label="Próximo mês"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+              </div>
+              <div class="calendario__semana" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
+              <div class="calendario__dias" id="dias"><!-- preenchido pelo js/main.js --></div>
+              <p class="calendario__legenda"><span class="ponto ponto--livre"></span> com horários <span class="ponto ponto--fechado"></span> sem atendimento</p>
+            </div>
             <p class="etapa__erro" aria-live="polite"></p>
           </fieldset>
 
@@ -392,7 +398,7 @@
           <div><dt>Seg a sex</dt><dd>8h às 20h</dd></div>
           <div><dt>Sábado</dt><dd>8h às 13h</dd></div>
         </dl>
-        <a class="botao botao--celeste" href="#agendar">Agendar horário</a>
+        <a class="botao botao--madeira" href="#agendar">Agendar horário</a>
       </div>
       <div class="mapa">
         <iframe title="Mapa com a localização do consultório" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
