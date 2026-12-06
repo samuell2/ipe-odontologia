@@ -176,6 +176,42 @@ function erroEtapa(id, texto) {
   return !texto;
 }
 
+// Lista de serviços com a mesma altura do calendário (rola por dentro)
+const servicosEl = agendaForm.querySelector(".servicos");
+const calendarioEl = document.getElementById("calendario");
+function igualaAltura() {
+  servicosEl.style.setProperty("--altura-calendario", `${calendarioEl.offsetHeight}px`);
+  marcaFimLista();
+}
+function marcaFimLista() {
+  servicosEl.classList.toggle("no-fim", servicosEl.scrollTop + servicosEl.clientHeight >= servicosEl.scrollHeight - 4);
+}
+servicosEl.addEventListener("scroll", marcaFimLista, { passive: true });
+if ("ResizeObserver" in window) new ResizeObserver(igualaAltura).observe(calendarioEl);
+igualaAltura();
+
+// Modo emergência: marca a mensagem como prioridade e deixa dia e horário opcionais
+let emergencia = false;
+const btnEmergencia = document.getElementById("btn-emergencia");
+const ajudaEmergencia = document.getElementById("emergencia-ajuda");
+const ajudaPadrao = ajudaEmergencia.textContent;
+btnEmergencia.addEventListener("click", () => {
+  emergencia = !emergencia;
+  btnEmergencia.setAttribute("aria-pressed", String(emergencia));
+  agendaForm.classList.toggle("agenda-form--emergencia", emergencia);
+  ajudaEmergencia.textContent = emergencia
+    ? "Emergência marcada. Serviço, dia e horário são opcionais: sem eles, pedimos o primeiro horário possível."
+    : ajudaPadrao;
+  document.querySelector(".resumo__emergencia").hidden = !emergencia;
+  document.getElementById("txt-enviar").textContent = emergencia ? "Enviar emergência pelo WhatsApp" : "Enviar pedido pelo WhatsApp";
+  ["etapa-servico", "etapa-dia", "etapa-horario"].forEach((id) => erroEtapa(id, ""));
+  agendaStatus.className = "resumo__nota";
+  agendaStatus.textContent = notaPadrao;
+  if (emergencia && window.gsap && !reduzMovimento) {
+    gsap.fromTo(".emergencia", { x: -6 }, { x: 0, duration: 0.5, ease: "elastic.out(1.2, 0.3)" });
+  }
+});
+
 agendaForm.addEventListener("change", (e) => {
   if (e.target.name === "dia") montaHorarios(e.target.value);
   if (e.target.name === "dia" || e.target.name === "servico") erroEtapa("etapa-horario", "");
@@ -195,9 +231,9 @@ agendaForm.addEventListener("submit", (e) => {
   const horario = marcado("horario");
   const nome = f.nome.value.trim();
 
-  const okServico = erroEtapa("etapa-servico", servico ? "" : "Escolha um serviço.");
-  const okDia = erroEtapa("etapa-dia", dia ? "" : "Escolha um dia.");
-  const okHora = erroEtapa("etapa-horario", horario ? "" : dia ? "Escolha um horário." : "Escolha um dia e depois o horário.");
+  const okServico = emergencia || erroEtapa("etapa-servico", servico ? "" : "Escolha um serviço.");
+  const okDia = emergencia || erroEtapa("etapa-dia", dia ? "" : "Escolha um dia.");
+  const okHora = emergencia || erroEtapa("etapa-horario", horario ? "" : dia ? "Escolha um horário." : "Escolha um dia e depois o horário.");
   const campoNome = f.nome.closest(".campo");
   campoNome.classList.toggle("erro", nome.length < 2);
   campoNome.querySelector(".campo__erro").textContent = nome.length < 2 ? "Informe seu nome." : "";
@@ -213,14 +249,22 @@ agendaForm.addEventListener("submit", (e) => {
   }
 
   const obs = f.obs.value.trim();
-  const texto =
-    "Olá, Dr. Flavio! Gostaria de agendar um horário pelo site.\n\n" +
-    `*Serviço:* ${servico} (${duracaoServico()})\n` +
-    `*Dia:* ${fmtDiaLongo.format(deIso(dia))}\n` +
-    `*Horário:* ${horario}\n` +
-    `*Nome:* ${nome}` +
-    (obs ? `\n*Observação:* ${obs}` : "") +
-    "\n\nAguardo a confirmação. Obrigado!";
+  const linhaServico = servico ? `*Serviço:* ${servico} (${duracaoServico()})\n` : "";
+  const linhaDia = dia ? `*Dia:* ${fmtDiaLongo.format(deIso(dia))}\n` : "";
+  const linhaHora = horario ? `*Horário:* ${horario}\n` : "";
+  const texto = emergencia
+    ? "🚨 *EMERGÊNCIA* 🚨\n" +
+      "Olá, Dr. Flavio! Estou com uma emergência odontológica e preciso de atendimento o quanto antes.\n\n" +
+      linhaServico +
+      (dia || horario ? `${linhaDia}${linhaHora}` : "*Dia e horário:* o primeiro disponível\n") +
+      `*Nome:* ${nome}` +
+      (obs ? `\n*O que aconteceu:* ${obs}` : "") +
+      "\n\nAguardo retorno com urgência. Obrigado!"
+    : "Olá, Dr. Flavio! Gostaria de agendar um horário pelo site.\n\n" +
+      linhaServico + linhaDia + linhaHora +
+      `*Nome:* ${nome}` +
+      (obs ? `\n*Observação:* ${obs}` : "") +
+      "\n\nAguardo a confirmação. Obrigado!";
 
   window.open(linkWhatsApp(texto), "_blank", "noopener");
   agendaStatus.className = "resumo__nota ok";
@@ -237,6 +281,27 @@ document.querySelectorAll("[data-servico]").forEach((a) =>
 
 montaDias();
 atualizaResumo();
+
+// ---- Lupa: lente de aumento sobre a foto da seção Tecnologia ----
+const tecFoto = document.getElementById("tec-foto");
+const tecImg = tecFoto.querySelector(".tec__img");
+const lupa = document.getElementById("lupa");
+const lupaImg = lupa.querySelector(".lupa__img");
+const ALVO_LUPA = { x: 0.478, y: 0.335 };   // posição dos óculos-lupa na foto (fração da largura/altura)
+const lente = { x: ALVO_LUPA.x, y: ALVO_LUPA.y, z: 2.6 };
+
+function posicionaLupa() {
+  const W = tecFoto.clientWidth, H = tecFoto.clientHeight;
+  const D = lupa.offsetWidth, dentro = lupa.clientWidth;
+  lupa.style.left = `${lente.x * W - D / 2}px`;
+  lupa.style.top = `${lente.y * H - D / 2}px`;
+  lupaImg.style.width = `${W * lente.z}px`;
+  lupaImg.style.height = `${H * lente.z}px`;
+  lupaImg.style.transform = `translate(${dentro / 2 - lente.x * W * lente.z}px, ${dentro / 2 - lente.y * H * lente.z}px)`;
+}
+function carregaLupa() { lupaImg.src = tecImg.currentSrc || tecImg.src; posicionaLupa(); }
+if (tecImg.complete && tecImg.naturalWidth) carregaLupa(); else tecImg.addEventListener("load", carregaLupa, { once: true });
+window.addEventListener("resize", posicionaLupa, { passive: true });
 
 // ---- Bibliotecas externas (carregadas com defer) ----
 window.addEventListener("DOMContentLoaded", () => {
@@ -258,7 +323,11 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  if (!window.gsap || reduzMovimento) return;
+  if (!window.gsap || reduzMovimento) {
+    lupa.style.visibility = "visible";
+    posicionaLupa();
+    return;
+  }
   gsap.registerPlugin(ScrollTrigger);
 
   // Momento principal: a foto se aproxima, o nome sobe e o "sorriso" se desenha
@@ -327,6 +396,52 @@ window.addEventListener("DOMContentLoaded", () => {
     scrollTrigger: { trigger: ".calendario", start: "top 85%" },
     opacity: 0, scale: 0.6, duration: 0.35, stagger: { each: 0.012, from: "start" }, ease: "back.out(2)",
   });
+
+  // Lupa: a foto se abre a partir dos óculos, a lente percorre a imagem e foca na lupa 3,5×
+  const centro = `${ALVO_LUPA.x * 100}% ${ALVO_LUPA.y * 100}%`;
+  gsap.set(tecImg, { clipPath: `circle(0% at ${centro})` });
+  Object.assign(lente, { x: 0.3, y: 0.8, z: 1.7 });
+  gsap.set(lupa, { scale: 0, autoAlpha: 0 });
+  gsap.set(".lupa__rotulo", { scale: 0 });
+  gsap.from(".tec__lista li", {
+    scrollTrigger: { trigger: ".tec__lista", start: "top 88%" },
+    opacity: 0, x: -24, duration: 0.5, stagger: 0.1, ease: "power2.out",
+  });
+
+  let lupaPronta = false;
+  ScrollTrigger.create({
+    trigger: tecFoto,
+    start: "top 65%",
+    once: true,
+    onEnter: () => {
+      posicionaLupa();
+      gsap.timeline({ onUpdate: posicionaLupa, onComplete: () => { lupaPronta = true; } })
+        .to(tecImg, { clipPath: `circle(150% at ${centro})`, duration: 1.2, ease: "power2.inOut" })
+        .to(lupa, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "back.out(1.8)" }, 0.7)
+        .to(lente, { x: 0.72, y: 0.82, duration: 0.9, ease: "sine.inOut" }, 1.0)
+        .to(lente, { x: 0.2, y: 0.4, duration: 0.95, ease: "sine.inOut" })
+        .to(lente, { x: ALVO_LUPA.x, y: ALVO_LUPA.y, duration: 0.8, ease: "power3.out" })
+        .fromTo(lupaImg, { filter: "blur(4px)" }, { filter: "blur(0px)", duration: 0.7, ease: "power2.out" }, "-=0.35")
+        .to(lente, { z: 2.6, duration: 0.7, ease: "power2.out" }, "<")
+        .fromTo(".lupa__mira", { rotation: -120 }, { rotation: 0, duration: 0.8, ease: "power3.out" }, "<")
+        .to(".lupa__rotulo", { scale: 1, duration: 0.45, ease: "back.out(3)" }, "-=0.2")
+        .fromTo(lupa, { boxShadow: "0 0 0 2px rgba(31,58,50,.55), 0 0 0 0 rgba(201,146,99,.7), 0 18px 40px rgba(0,0,0,.35)" },
+          { boxShadow: "0 0 0 2px rgba(31,58,50,.55), 0 0 0 22px rgba(201,146,99,0), 0 18px 40px rgba(0,0,0,.35)", duration: 0.9, ease: "power2.out" }, "-=0.3");
+    },
+  });
+
+  // Depois da animação, no computador a lente segue o mouse sobre a foto
+  if (window.matchMedia("(pointer: fine)").matches) {
+    const vaiX = gsap.quickTo(lente, "x", { duration: 0.45, ease: "power3.out", onUpdate: posicionaLupa });
+    const vaiY = gsap.quickTo(lente, "y", { duration: 0.45, ease: "power3.out", onUpdate: posicionaLupa });
+    tecFoto.addEventListener("pointermove", (e) => {
+      if (!lupaPronta) return;
+      const r = tecFoto.getBoundingClientRect();
+      vaiX((e.clientX - r.left) / r.width);
+      vaiY((e.clientY - r.top) / r.height);
+    });
+    tecFoto.addEventListener("pointerleave", () => { if (lupaPronta) { vaiX(ALVO_LUPA.x); vaiY(ALVO_LUPA.y); } });
+  }
 
   // Dúvidas e localização
   gsap.from(".duvidas details", {

@@ -11,7 +11,7 @@ Site estático (HTML, CSS e JS puros, sem build). Publicado na Vercel a partir d
 
 ## O que ainda falta preencher
 
-1. **Fotos do Dr. Flavio**: a foto do topo (fundo inteiro) já é a real: `img/fotos/dr-flavio-1600.webp`/`.jpg` e `dr-flavio-900.webp`/`.jpg` (versão leve para celular), mais `dr-flavio-og.jpg` (prévia ao compartilhar o link). As demais ainda são imagens padrão: substitua os arquivos e troque a extensão no `index.html` (procure por `TROCAR`).
+1. **Fotos do Dr. Flavio**: a foto do topo (fundo inteiro) já é a real: `img/fotos/dr-flavio-1600.webp`/`.jpg` e `dr-flavio-900.webp`/`.jpg` (versão leve para celular), mais `dr-flavio-og.jpg` (prévia ao compartilhar o link). A foto da seção "Tecnologia com propósito" também é real: `dr-flavio-lupa-1600`/`-900` (`.webp` e `.jpg`). Se trocar essa foto, ajuste `ALVO_LUPA` no `js/main.js` para o ponto onde a lente deve parar (fração da largura e da altura da imagem). As demais ainda são imagens padrão: substitua os arquivos e troque a extensão no `index.html` (procure por `TROCAR`).
    | Arquivo atual | Onde aparece | Formato |
    |---|---|---|
    | `dr-flavio-atendendo.svg` | Seção "Quem vai cuidar de você" (foto grande) | Vertical, 1200 × 1500 px |
@@ -27,6 +27,8 @@ Site estático (HTML, CSS e JS puros, sem build). Publicado na Vercel a partir d
 ## Agendamento pelo site
 
 A pessoa escolhe o serviço numa lista (com a duração de cada um), o dia num calendário mensal e o horário, digita o nome e o site abre o WhatsApp (34) 98859-8223 com a mensagem pronta. Nada é salvo no site; o horário só fica confirmado quando o consultório responder.
+
+O botão **Emergência** marca a mensagem como prioridade (começa com "🚨 EMERGÊNCIA") e deixa serviço, dia e horário opcionais; sem eles, a mensagem pede o primeiro horário disponível.
 
 No começo do `js/main.js`, no objeto `CONFIG`, dá para mudar:
 - `whatsapp`: número que recebe os pedidos (DDI + DDD, só dígitos)
