@@ -190,29 +190,39 @@ servicosEl.addEventListener("scroll", marcaFimLista, { passive: true });
 if ("ResizeObserver" in window) new ResizeObserver(igualaAltura).observe(calendarioEl);
 igualaAltura();
 
-// Modo emergência: marca a mensagem como prioridade e deixa dia e horário opcionais
+// Prioridade: Rotina, Urgente ou Emergência (o botão do topo e as opções do resumo ficam sincronizados)
+const AJUDA_PRIORIDADE = {
+  Rotina: "Consulta marcada normalmente.",
+  Urgente: "Pede o horário mais próximo possível.",
+  "Emergência": "Serviço, dia e horário viram opcionais.",
+};
 let emergencia = false;
 const btnEmergencia = document.getElementById("btn-emergencia");
 const ajudaEmergencia = document.getElementById("emergencia-ajuda");
 const ajudaPadrao = ajudaEmergencia.textContent;
-btnEmergencia.addEventListener("click", () => {
-  emergencia = !emergencia;
+
+function definePrioridade(valor, animar = true) {
+  const radio = agendaForm.querySelector(`input[name="prioridade"][value="${valor}"]`);
+  if (radio && !radio.checked) radio.checked = true;
+  emergencia = valor === "Emergência";
   btnEmergencia.setAttribute("aria-pressed", String(emergencia));
   agendaForm.classList.toggle("agenda-form--emergencia", emergencia);
   ajudaEmergencia.textContent = emergencia
     ? "Emergência marcada. Serviço, dia e horário são opcionais: sem eles, pedimos o primeiro horário possível."
     : ajudaPadrao;
-  document.querySelector(".resumo__emergencia").hidden = !emergencia;
+  document.getElementById("prioridade-ajuda").textContent = AJUDA_PRIORIDADE[valor];
   document.getElementById("txt-enviar").textContent = emergencia ? "Enviar emergência pelo WhatsApp" : "Enviar pedido pelo WhatsApp";
   ["etapa-servico", "etapa-dia", "etapa-horario"].forEach((id) => erroEtapa(id, ""));
   agendaStatus.className = "resumo__nota";
   agendaStatus.textContent = notaPadrao;
-  if (emergencia && window.gsap && !reduzMovimento) {
+  if (animar && emergencia && window.gsap && !reduzMovimento) {
     gsap.fromTo(".emergencia", { x: -6 }, { x: 0, duration: 0.5, ease: "elastic.out(1.2, 0.3)" });
   }
-});
+}
+btnEmergencia.addEventListener("click", () => definePrioridade(emergencia ? "Rotina" : "Emergência"));
 
 agendaForm.addEventListener("change", (e) => {
+  if (e.target.name === "prioridade") { definePrioridade(e.target.value); return; }
   if (e.target.name === "dia") montaHorarios(e.target.value);
   if (e.target.name === "dia" || e.target.name === "servico") erroEtapa("etapa-horario", "");
   if (e.target.name === "servico") erroEtapa("etapa-servico", "");
@@ -249,6 +259,7 @@ agendaForm.addEventListener("submit", (e) => {
   }
 
   const obs = f.obs.value.trim();
+  const prioridade = marcado("prioridade") || "Rotina";
   const linhaServico = servico ? `*Serviço:* ${servico} (${duracaoServico()})\n` : "";
   const linhaDia = dia ? `*Dia:* ${fmtDiaLongo.format(deIso(dia))}\n` : "";
   const linhaHora = horario ? `*Horário:* ${horario}\n` : "";
@@ -261,6 +272,7 @@ agendaForm.addEventListener("submit", (e) => {
       (obs ? `\n*O que aconteceu:* ${obs}` : "") +
       "\n\nAguardo retorno com urgência. Obrigado!"
     : "Olá, Dr. Flavio! Gostaria de agendar um horário pelo site.\n\n" +
+      (prioridade === "Urgente" ? "*Prioridade:* Urgente (gostaria do horário mais próximo possível)\n" : "*Prioridade:* Rotina\n") +
       linhaServico + linhaDia + linhaHora +
       `*Nome:* ${nome}` +
       (obs ? `\n*Observação:* ${obs}` : "") +
@@ -319,6 +331,26 @@ window.addEventListener("DOMContentLoaded", () => {
       breakpoints: {
         600: { slidesPerView: 2.1, spaceBetween: 20 },
         960: { slidesPerView: 3.15, spaceBetween: 24 },
+      },
+    });
+  }
+
+  // Carrossel de avaliações
+  if (window.Swiper) {
+    new Swiper(".avaliacoes__swiper", {
+      slidesPerView: 1.08,
+      spaceBetween: 16,
+      grabCursor: true,
+      autoHeight: false,
+      keyboard: { enabled: true, onlyInViewport: true },
+      a11y: { prevSlideMessage: "Avaliação anterior", nextSlideMessage: "Próxima avaliação" },
+      navigation: { prevEl: "#aval-prev", nextEl: "#aval-next" },
+      pagination: { el: ".avaliacoes__paginacao", clickable: true },
+      autoplay: reduzMovimento ? false : { delay: 6000, pauseOnMouseEnter: true, disableOnInteraction: true },
+      speed: reduzMovimento ? 0 : 600,
+      breakpoints: {
+        700: { slidesPerView: 1.6, spaceBetween: 20 },
+        1100: { slidesPerView: 2.05, spaceBetween: 22 },
       },
     });
   }
@@ -421,6 +453,26 @@ window.addEventListener("DOMContentLoaded", () => {
         .fromTo(".lupa__mira", { rotation: -120 }, { rotation: 0, duration: 0.6, ease: "power3.out" }, "<")
         .to(foco, { r: 150, duration: 1.1, ease: "power2.inOut" }, "+=0.15")
         .to(lupa, { scale: 1.6, autoAlpha: 0, duration: 0.6, ease: "power2.in" }, "<");
+    },
+  });
+
+  // Avaliações: nota conta até 5,0, estrelas acendem uma a uma e os cartões entram
+  ScrollTrigger.create({
+    trigger: ".avaliacoes",
+    start: "top 75%",
+    once: true,
+    onEnter: () => {
+      document.querySelectorAll("[data-conta]").forEach((el) => {
+        const alvo = Number(el.dataset.conta), casas = Number(el.dataset.casas || 0);
+        const n = { v: 0 };
+        gsap.to(n, {
+          v: alvo, duration: 1.4, ease: "power2.out",
+          onUpdate: () => { el.textContent = n.v.toFixed(casas).replace(".", ","); },
+        });
+      });
+      gsap.from(".nota__estrelas svg", { scale: 0, rotation: -90, duration: 0.5, stagger: 0.12, ease: "back.out(2.5)", delay: 0.2 });
+      gsap.from(".avaliacao", { opacity: 0, y: 40, duration: 0.7, stagger: 0.12, ease: "power3.out" });
+      gsap.from(".avaliacao__estrelas svg", { scale: 0, duration: 0.35, stagger: 0.03, ease: "back.out(3)", delay: 0.4 });
     },
   });
 

@@ -28,7 +28,7 @@ Site estático (HTML, CSS e JS puros, sem build). Publicado na Vercel a partir d
 
 A pessoa escolhe o serviço numa lista (com a duração de cada um), o dia num calendário mensal e o horário, digita o nome e o site abre o WhatsApp (34) 98859-8223 com a mensagem pronta. Nada é salvo no site; o horário só fica confirmado quando o consultório responder.
 
-O botão **Emergência** marca a mensagem como prioridade (começa com "🚨 EMERGÊNCIA") e deixa serviço, dia e horário opcionais; sem eles, a mensagem pede o primeiro horário disponível.
+No resumo, a **Prioridade** tem três opções: Rotina, Urgente (pede o horário mais próximo) e Emergência. O botão **Emergência** do topo do agendamento e a opção "Emergência" ficam sincronizados; a emergência marca a mensagem como prioridade (começa com "🚨 EMERGÊNCIA") e deixa serviço, dia e horário opcionais; sem eles, a mensagem pede o primeiro horário disponível.
 
 No começo do `js/main.js`, no objeto `CONFIG`, dá para mudar:
 - `whatsapp`: número que recebe os pedidos (DDI + DDD, só dígitos)
@@ -40,3 +40,7 @@ No começo do `js/main.js`, no objeto `CONFIG`, dá para mudar:
 Os serviços ficam no `index.html`, na seção `id="agendar"`; a duração de cada um está no atributo `data-duracao` e no texto ao lado (valores fictícios, confirmar com o Dr. Flavio). Os botões "Agendar" dos cartões de tratamento usam `data-servico`, que precisa ser igual ao `value` do serviço.
 
 O site não sabe quais horários já estão ocupados: ele mostra a grade fixa do `CONFIG`. Para mostrar a disponibilidade real, seria preciso ligar a uma agenda online (Google Agenda, Calendly etc.).
+
+## Avaliações do Google
+
+A seção `id="avaliacoes"` traz uma cópia de avaliações públicas de 5 estrelas do perfil "Dr. Flávio Meireles | Dentista em Araxá" no Google (nota 5,0 e 215 avaliações em 06/12/2026). Ela não se atualiza sozinha: de tempos em tempos, troque os textos e o total (`data-conta="215"`). Trechos que citavam preço ou criticavam outro profissional foram encurtados com […]. Nomes aparecem só com a inicial do sobrenome.
