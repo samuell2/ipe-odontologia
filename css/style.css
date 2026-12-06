@@ -97,12 +97,13 @@ p { margin: 0; }
 .menu-toggle { display: none; }
 
 /* ---------- Hero (foto de fundo) ---------- */
+.anima .hero__fundo, .anima .hero__conteudo { visibility: hidden; }
 .hero {
   position: relative; isolation: isolate; overflow: hidden;
   min-height: calc(100svh - 70px); display: flex; align-items: center;
   background: var(--verde); color: var(--papel);
 }
-.hero__fundo { position: absolute; inset: 0 0 0 auto; width: 68%; z-index: -2; }
+.hero__fundo { position: absolute; inset: -6% 0 -6% auto; width: 68%; z-index: -2; }
 .hero__fundo picture, .hero__fundo img { width: 100%; height: 100%; }
 .hero__fundo img { object-fit: cover; object-position: 50% 22%; will-change: transform; }
 .hero::before {
@@ -394,7 +395,7 @@ p { margin: 0; }
 .nota__estrelas svg { width: 24px; height: 24px; }
 .nota__estrelas svg, .avaliacao__estrelas svg { fill: #E0A43A; }
 .nota__total { color: var(--cinza); font-size: .95rem; margin-top: 4px; }
-.avaliacoes__swiper { width: 100%; padding-bottom: 44px; overflow: visible; }
+.avaliacoes__swiper { width: 100%; padding-bottom: 44px; overflow: hidden; } /* os cartões ficam dentro da própria coluna e não passam por cima do texto */
 .avaliacao {
   margin: 0; height: auto; display: flex; flex-direction: column; gap: 16px;
   background: var(--papel); border-radius: var(--raio-g); padding: 26px;

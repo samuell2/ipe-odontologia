@@ -11,6 +11,13 @@
   <meta property="og:image" content="img/fotos/dr-flavio-og.jpg">
   <meta name="theme-color" content="#1F3A32">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <!-- Esconde o topo até a animação começar (evita "piscar"); se o JS falhar, mostra tudo em 4 s -->
+  <script>
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.documentElement.classList.add("anima");
+      setTimeout(function () { document.documentElement.classList.remove("anima"); }, 4000);
+    }
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

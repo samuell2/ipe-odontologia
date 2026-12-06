@@ -355,86 +355,112 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  if (!window.gsap || reduzMovimento) return;   // sem animação: a foto aparece normalmente e a lente fica escondida
+  if (!window.gsap || reduzMovimento) {          // sem animação: tudo aparece no lugar, sem lente
+    document.documentElement.classList.remove("anima");
+    return;
+  }
   gsap.registerPlugin(ScrollTrigger);
 
-  // Momento principal: a foto se aproxima, o nome sobe e o "sorriso" se desenha
+  /* Regras para as animações não brigarem entre si:
+     1. Cada elemento tem no máximo UMA animação mexendo em cada propriedade (x, y, scale, opacity).
+     2. O estado inicial é aplicado na hora (antes de o elemento aparecer na tela), nunca dentro do onEnter.
+     3. Elementos que entram juntos são revelados em lote, na ordem em que aparecem no texto. */
+  const ordemDoc = (a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+  function revela(seletor, de = { y: 28 }, { start = "top 90%", duration = 0.7, stagger = 0.08, ease = "power3.out" } = {}) {
+    const els = gsap.utils.toArray(seletor);
+    if (!els.length) return;
+    gsap.set(els, { autoAlpha: 0, ...de });
+    const ate = { autoAlpha: 1, duration, stagger, ease, overwrite: true };
+    Object.keys(de).forEach((p) => { ate[p] = p === "scale" ? 1 : 0; });
+    ScrollTrigger.batch(els, { start, once: true, onEnter: (lote) => gsap.to(lote.sort(ordemDoc), ate) });
+  }
+
+  // ---- Topo: a foto se aproxima, o nome sobe e o "sorriso" se desenha ----
   const arco = document.querySelector(".sorriso path");
   const comprimento = arco.getTotalLength();
-  gsap.set(arco, { strokeDasharray: comprimento, strokeDashoffset: comprimento });
+  gsap.set(arco, { strokeDasharray: comprimento, strokeDashoffset: comprimento, autoAlpha: 0 });   // escondido: a ponta arredondada apareceria como um ponto
 
   gsap.timeline({ defaults: { ease: "power3.out" } })
-    .from(".hero__fundo img", { scale: 1.18, opacity: 0, duration: 1.8, ease: "power2.out" }, 0)
-    .from(".hero__sobre", { opacity: 0, y: 14, duration: 0.6 }, 0.3)
+    .from(".hero__fundo img", { scale: 1.18, autoAlpha: 0, duration: 1.8, ease: "power2.out" }, 0)
+    .from(".hero__sobre", { autoAlpha: 0, y: 14, duration: 0.6 }, 0.3)
     .from(".hero__titulo .linha > span", { yPercent: 110, duration: 1, stagger: 0.12 }, 0.4)
+    .set(arco, { autoAlpha: 1 }, 0.9)
     .to(arco, { strokeDashoffset: 0, duration: 1.1, ease: "power2.inOut" }, 0.9)
-    .from(".hero__lead, .hero__acoes, .hero__cro", { opacity: 0, y: 18, duration: 0.7, stagger: 0.1 }, 1.1)
-    .from(".hero__rolar", { opacity: 0, duration: 0.6 }, 1.6);
+    .from(".hero__lead, .hero__acoes, .hero__cro", { autoAlpha: 0, y: 18, duration: 0.7, stagger: 0.1 }, 1.1)
+    .from(".hero__rolar", { autoAlpha: 0, duration: 0.6 }, 1.6);
+  // O topo começa escondido pelo CSS (classe "anima") para não piscar antes da animação
+  gsap.set(".hero__fundo, .hero__conteudo", { visibility: "visible" });
 
-  // Foto do topo se move mais devagar que a página (parallax) e o texto some ao rolar
-  gsap.to(".hero__fundo img", {
-    yPercent: 12, ease: "none",
+  // Parallax do topo: a foto (img) e o bloco de texto (contêiner) — elementos diferentes dos animados acima
+  gsap.to(".hero__fundo", {
+    yPercent: 10, ease: "none",
     scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true },
   });
   gsap.to(".hero__conteudo", {
-    y: -60, opacity: 0.2, ease: "none",
+    y: -60, autoAlpha: 0.2, ease: "none",
     scrollTrigger: { trigger: ".hero", start: "center top+=30%", end: "bottom top", scrub: true },
   });
 
-  // Rótulos e títulos das seções entram ao rolar
-  gsap.utils.toArray(".rotulo, .secao h2, .secao__cabeca p, .agendar__cabeca > p:last-child, .sobre__texto > p, .comparar__texto p").forEach((el) => {
-    gsap.from(el, { scrollTrigger: { trigger: el, start: "top 88%" }, opacity: 0, y: 28, duration: 0.8, ease: "power3.out" });
+  // ---- Textos de todas as seções (rótulos, títulos, parágrafos, listas) ----
+  revela([
+    ".rotulo", ".secao h2", ".secao__cabeca p", ".agendar__cabeca > p:last-child",
+    ".sobre__texto > p", ".sobre__dados > div", ".sobre__texto .botao",
+    ".tec__texto > p", ".tec__lista li",
+    ".comparar__texto p",
+    ".nota", ".avaliacoes__resumo > .botao", ".avaliacoes__resumo .carrossel-nav", ".avaliacoes__nota",
+    ".duvidas details",
+    ".local address", ".local__dados > div", ".local__info .botao",
+  ].join(", "));
+  revela(".faixa li", { y: 16 }, { start: "top 98%", duration: 0.5 });
+  revela(".passos__lista li", { y: 24 }, { stagger: 0.15 });
+
+  // ---- Fotos da seção Sobre (sem parallax: era ele que deslocava as fotos) ----
+  revela(".sobre__foto", { y: 40, scale: 0.96 }, { duration: 0.9, stagger: 0.12 });
+
+  // ---- Cartões ----
+  revela(".trat", { y: 40 });
+  revela(".avaliacao", { y: 40 }, { stagger: 0.12 });
+
+  // ---- Agendamento ----
+  revela(".agenda-form__passos, .resumo", { y: 40 }, { duration: 0.8, stagger: 0.15 });
+  // A lista de serviços rola por dentro: revela todos de uma vez, a partir da própria lista
+  gsap.set(".servico", { autoAlpha: 0, x: -24 });
+  ScrollTrigger.create({
+    trigger: ".servicos", start: "top 90%", once: true,
+    onEnter: () => gsap.to(".servico", { autoAlpha: 1, x: 0, duration: 0.45, stagger: 0.05, ease: "power2.out", overwrite: true }),
+  });
+  revela(".calendario__dias > *", { scale: 0.6 }, { duration: 0.35, stagger: 0.012, ease: "back.out(2)" });
+
+  // ---- Avaliações: números contam e estrelas acendem (estado inicial aplicado já) ----
+  const contadores = gsap.utils.toArray("[data-conta]");
+  contadores.forEach((el) => { el.textContent = Number(el.dataset.casas || 0) ? "0,0" : "0"; });
+  gsap.set(".nota__estrelas svg", { scale: 0, rotation: -90 });
+  gsap.set(".avaliacao__estrelas svg", { scale: 0 });
+  ScrollTrigger.create({
+    trigger: ".nota",
+    start: "top 90%",
+    once: true,
+    onEnter: () => {
+      contadores.forEach((el) => {
+        const alvo = Number(el.dataset.conta), casas = Number(el.dataset.casas || 0);
+        const n = { v: 0 };
+        gsap.to(n, { v: alvo, duration: 1.4, ease: "power2.out", onUpdate: () => { el.textContent = n.v.toFixed(casas).replace(".", ","); } });
+      });
+      gsap.to(".nota__estrelas svg", { scale: 1, rotation: 0, duration: 0.5, stagger: 0.12, ease: "back.out(2.5)", delay: 0.2 });
+    },
+  });
+  ScrollTrigger.create({
+    trigger: ".avaliacoes__swiper",
+    start: "top 88%",
+    once: true,
+    onEnter: () => gsap.to(".avaliacao__estrelas svg", { scale: 1, duration: 0.35, stagger: 0.03, ease: "back.out(3)", delay: 0.4 }),
   });
 
-  // Faixa de informações
-  gsap.from(".faixa li", {
-    scrollTrigger: { trigger: ".faixa", start: "top 90%" },
-    opacity: 0, y: 16, duration: 0.5, stagger: 0.08, ease: "power2.out",
-  });
-
-  // Fotos da seção Sobre: entram em sequência e flutuam levemente com a rolagem
-  gsap.from(".sobre__foto", {
-    scrollTrigger: { trigger: ".sobre__fotos", start: "top 80%" },
-    opacity: 0, y: 40, scale: 0.96, duration: 0.9, stagger: 0.12, ease: "power3.out",
-  });
-  gsap.utils.toArray(".sobre__foto").forEach((el, i) => {
-    gsap.to(el, { y: i === 0 ? -24 : 18, ease: "none", scrollTrigger: { trigger: ".sobre", start: "top bottom", end: "bottom top", scrub: true } });
-  });
-  gsap.from(".sobre__dados div, .sobre__texto .botao", {
-    scrollTrigger: { trigger: ".sobre__dados", start: "top 88%" },
-    opacity: 0, x: -20, duration: 0.5, stagger: 0.08, ease: "power2.out",
-  });
-
-  // Cartões de tratamento
-  gsap.from(".trat", {
-    scrollTrigger: { trigger: ".tratamentos__swiper", start: "top 85%" },
-    opacity: 0, y: 40, duration: 0.7, stagger: 0.08, ease: "power3.out",
-  });
-
-  // Agendamento: etapas, lista de serviços e resumo
-  gsap.from(".agenda-form__passos, .resumo", {
-    scrollTrigger: { trigger: ".agenda-form", start: "top 85%" },
-    opacity: 0, y: 40, duration: 0.8, stagger: 0.15, ease: "power3.out",
-  });
-  gsap.from(".servico", {
-    scrollTrigger: { trigger: ".servicos", start: "top 85%" },
-    opacity: 0, x: -24, duration: 0.45, stagger: 0.05, ease: "power2.out",
-  });
-  gsap.from(".calendario__dias > *", {
-    scrollTrigger: { trigger: ".calendario", start: "top 85%" },
-    opacity: 0, scale: 0.6, duration: 0.35, stagger: { each: 0.012, from: "start" }, ease: "back.out(2)",
-  });
-
-  // Lupa: a lente percorre a foto como um holofote, para nos óculos e a imagem se abre a partir dali
-  const raioFoco = () => (lupa.offsetWidth / tecFoto.clientWidth) * 50 + 6;   // raio do "holofote" em % da largura
+  // ---- Lupa: a lente percorre a foto como um holofote, para nos óculos e a imagem se abre a partir dali ----
+  const raioFoco = () => (lupa.offsetWidth / tecFoto.clientWidth) * 50 + 6;
   const recorte = (r) => `circle(${r}% at ${lente.x * 100}% ${lente.y * 100}%)`;
   gsap.set(tecImg, { clipPath: "circle(0% at 30% 80%)" });
   gsap.set(lupa, { scale: 0, autoAlpha: 0 });
-  gsap.from(".tec__lista li", {
-    scrollTrigger: { trigger: ".tec__lista", start: "top 88%" },
-    opacity: 0, x: -24, duration: 0.5, stagger: 0.1, ease: "power2.out",
-  });
-
   ScrollTrigger.create({
     trigger: tecFoto,
     start: "top 65%",
@@ -456,48 +482,15 @@ window.addEventListener("DOMContentLoaded", () => {
     },
   });
 
-  // Avaliações: nota conta até 5,0, estrelas acendem uma a uma e os cartões entram
-  ScrollTrigger.create({
-    trigger: ".avaliacoes",
-    start: "top 75%",
-    once: true,
-    onEnter: () => {
-      document.querySelectorAll("[data-conta]").forEach((el) => {
-        const alvo = Number(el.dataset.conta), casas = Number(el.dataset.casas || 0);
-        const n = { v: 0 };
-        gsap.to(n, {
-          v: alvo, duration: 1.4, ease: "power2.out",
-          onUpdate: () => { el.textContent = n.v.toFixed(casas).replace(".", ","); },
-        });
-      });
-      gsap.from(".nota__estrelas svg", { scale: 0, rotation: -90, duration: 0.5, stagger: 0.12, ease: "back.out(2.5)", delay: 0.2 });
-      gsap.from(".avaliacao", { opacity: 0, y: 40, duration: 0.7, stagger: 0.12, ease: "power3.out" });
-      gsap.from(".avaliacao__estrelas svg", { scale: 0, duration: 0.35, stagger: 0.03, ease: "back.out(3)", delay: 0.4 });
-    },
-  });
-
-  // Dúvidas e localização
-  gsap.from(".duvidas details", {
-    scrollTrigger: { trigger: ".duvidas__lista", start: "top 85%" },
-    opacity: 0, y: 20, duration: 0.5, stagger: 0.08, ease: "power2.out",
-  });
+  // ---- Mapa se abre de cima para baixo ----
   gsap.from(".mapa", {
-    scrollTrigger: { trigger: ".mapa", start: "top 85%" },
+    scrollTrigger: { trigger: ".mapa", start: "top 88%", once: true },
     clipPath: "inset(0 0 100% 0 round 28px)", duration: 1.1, ease: "power3.inOut",
   });
-  gsap.from(".local__dados div", {
-    scrollTrigger: { trigger: ".local__dados", start: "top 88%" },
-    opacity: 0, x: -20, duration: 0.5, stagger: 0.08, ease: "power2.out",
-  });
 
-  // Recalcula posições depois que as fontes carregam (o título muda de altura)
+  // Recalcula as posições quando fontes e imagens terminam de carregar (mudam a altura da página)
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
-
-  // Passos da primeira consulta aparecem em sequência
-  gsap.from(".passos__lista li", {
-    scrollTrigger: { trigger: ".passos__lista", start: "top 80%" },
-    opacity: 0, y: 24, duration: 0.6, stagger: 0.15, ease: "power2.out",
-  });
+  window.addEventListener("load", () => ScrollTrigger.refresh());
 
   // A barra do antes/depois faz uma "demonstração" quando aparece
   ScrollTrigger.create({
