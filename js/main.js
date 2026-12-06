@@ -1,15 +1,27 @@
 /* =========================================================
-   Ipê Odontologia — interações
+   Dr. Flavio Schvartz Meireles — interações
    ========================================================= */
 
-// ---- CONFIGURAÇÃO DO CLIENTE (troque aqui) ----
+// ---- CONFIGURAÇÃO DO CONSULTÓRIO (troque aqui) ----
 const CONFIG = {
   // Número com DDI + DDD, só dígitos
-  whatsapp: "5534900000000",
-  mensagemPadrao: "Olá! Vim pelo site e gostaria de agendar uma avaliação.",
-  // Chave gratuita do Web3Forms (https://web3forms.com) para receber o formulário por e-mail.
-  // Deixe vazio para o formulário abrir o WhatsApp com os dados preenchidos.
-  web3formsKey: "",
+  whatsapp: "5534988598223",
+  mensagemPadrao: "Olá, Dr. Flavio! Vim pelo site e gostaria de agendar uma consulta.",
+
+  // Horários oferecidos no agendamento, por dia da semana (0 = domingo ... 6 = sábado).
+  // Dia sem lista = consultório fechado.
+  horarios: {
+    1: ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
+    2: ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
+    3: ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
+    4: ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
+    5: ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
+    6: ["08:00", "09:00", "10:00", "11:00", "12:00"],
+  },
+  diasAFrente: 21,          // quantos dias aparecem para escolher
+  antecedenciaHoras: 2,     // horários de hoje só aparecem com essa folga
+  // Feriados e dias sem atendimento (AAAA-MM-DD)
+  datasFechadas: ["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01"],
 };
 
 const reduzMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -55,104 +67,141 @@ function atualizaComparacao(v) {
 range.addEventListener("input", (e) => atualizaComparacao(e.target.value));
 atualizaComparacao(range.value);
 
-// ---- Formulário ----
-const form = document.getElementById("form-contato");
-const status = document.getElementById("form-status");
+// ---- Agendamento: serviço, dia e horário viram uma mensagem de WhatsApp ----
+const agendaForm = document.getElementById("agenda-form");
+const diasEl = document.getElementById("dias");
+const horariosEl = document.getElementById("horarios");
+const agendaStatus = document.getElementById("agenda-status");
+const notaPadrao = agendaStatus.textContent;
 
-function marcaErro(input, texto) {
-  const campo = input.closest(".campo");
-  const alvo = campo ? campo.querySelector(".campo__erro") : form.querySelector(".campo__erro--aceite");
-  if (campo) campo.classList.toggle("erro", !!texto);
-  if (alvo) alvo.textContent = texto || "";
+const fmtDiaSemana = new Intl.DateTimeFormat("pt-BR", { weekday: "short" });
+const fmtDiaLongo = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+const fmtDiaCurto = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const deIso = (s) => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d); };
+
+function horariosDoDia(data) {
+  const lista = CONFIG.horarios[data.getDay()] || [];
+  if (CONFIG.datasFechadas.includes(iso(data))) return [];
+  const agora = new Date();
+  if (iso(data) !== iso(agora)) return lista;
+  const limite = agora.getTime() + CONFIG.antecedenciaHoras * 3600e3;
+  return lista.filter((h) => {
+    const [hh, mm] = h.split(":").map(Number);
+    return new Date(data.getFullYear(), data.getMonth(), data.getDate(), hh, mm).getTime() >= limite;
+  });
 }
 
-function valida() {
-  let ok = true;
-  const nome = form.nome;
-  const tel = form.telefone;
-  const aceite = form.aceite;
-
-  if (nome.value.trim().length < 2) { marcaErro(nome, "Informe seu nome."); ok = false; }
-  else marcaErro(nome, "");
-
-  const digitos = tel.value.replace(/\D/g, "");
-  if (digitos.length < 10 || digitos.length > 11) { marcaErro(tel, "Informe o WhatsApp com DDD, ex.: (34) 90000-0000."); ok = false; }
-  else marcaErro(tel, "");
-
-  if (!aceite.checked) { marcaErro(aceite, "Marque a concordância para enviar."); ok = false; }
-  else marcaErro(aceite, "");
-
-  return ok;
+function montaDias() {
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  let html = "";
+  for (let i = 0; i < CONFIG.diasAFrente; i++) {
+    const d = new Date(hoje);
+    d.setDate(hoje.getDate() + i);
+    if (!CONFIG.horarios[d.getDay()]) continue;          // dia sem atendimento nem aparece
+    const livre = horariosDoDia(d).length > 0;
+    const rotulo = i === 0 ? "hoje" : i === 1 ? "amanhã" : fmtDiaSemana.format(d).replace(".", "");
+    html += `<label class="dia"><input type="radio" name="dia" value="${iso(d)}"${livre ? "" : " disabled"}>` +
+      `<span><small>${rotulo}</small><b>${String(d.getDate()).padStart(2, "0")}</b><small>${d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</small></span></label>`;
+  }
+  diasEl.innerHTML = html;
 }
 
-// Máscara simples de telefone
-form.telefone.addEventListener("input", (e) => {
-  const d = e.target.value.replace(/\D/g, "").slice(0, 11);
-  let f = d;
-  if (d.length > 2) f = `(${d.slice(0, 2)}) ${d.slice(2)}`;
-  if (d.length > 7) f = `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
-  e.target.value = f;
+function montaHorarios(dataIso) {
+  const lista = horariosDoDia(deIso(dataIso));
+  if (!lista.length) {
+    horariosEl.innerHTML = '<p class="horarios__vazio">Sem horários neste dia. Escolha outro.</p>';
+    return;
+  }
+  const grupos = { Manhã: [], Tarde: [], Noite: [] };
+  lista.forEach((h) => {
+    const hh = Number(h.slice(0, 2));
+    (hh < 12 ? grupos.Manhã : hh < 18 ? grupos.Tarde : grupos.Noite).push(h);
+  });
+  horariosEl.innerHTML = Object.entries(grupos)
+    .filter(([, hs]) => hs.length)
+    .map(([nome, hs]) => `<p class="horarios__grupo">${nome}</p>` +
+      hs.map((h) => `<label class="hora"><input type="radio" name="horario" value="${h}"><span>${h.replace(":", "h")}</span></label>`).join(""))
+    .join("");
+}
+
+const marcado = (nome) => agendaForm.querySelector(`input[name="${nome}"]:checked`)?.value || "";
+
+function atualizaResumo() {
+  const dia = marcado("dia"), hora = marcado("horario");
+  document.getElementById("r-servico").textContent = marcado("servico") || "—";
+  document.getElementById("r-dia").textContent = dia ? fmtDiaCurto.format(deIso(dia)).replace(".", "") : "—";
+  document.getElementById("r-horario").textContent = hora ? hora.replace(":", "h") : "—";
+}
+
+function erroEtapa(id, texto) {
+  const etapa = document.getElementById(id);
+  etapa.classList.toggle("erro", !!texto);
+  etapa.querySelector(".etapa__erro").textContent = texto || "";
+  return !texto;
+}
+
+agendaForm.addEventListener("change", (e) => {
+  if (e.target.name === "dia") montaHorarios(e.target.value);
+  if (e.target.name === "servico") erroEtapa("etapa-servico", "");
+  if (e.target.name === "dia") erroEtapa("etapa-dia", "");
+  if (e.target.name === "horario") erroEtapa("etapa-horario", "");
+  agendaStatus.className = "resumo__nota";
+  agendaStatus.textContent = notaPadrao;
+  atualizaResumo();
 });
 
-form.addEventListener("submit", async (e) => {
+agendaForm.addEventListener("submit", (e) => {
   e.preventDefault();
-  status.className = "form__status";
-  status.textContent = "";
-  if (!valida()) {
-    form.querySelector(".erro input, .aceite input:not(:checked)")?.focus();
-    return;
-  }
-  if (form.botcheck.checked) return; // robô
+  const f = agendaForm;
+  const servico = marcado("servico");
+  const dia = marcado("dia");
+  const horario = marcado("horario");
+  const nome = f.nome.value.trim();
 
-  const dados = {
-    nome: form.nome.value.trim(),
-    telefone: form.telefone.value,
-    interesse: form.interesse.value,
-    periodo: form.periodo.value,
-    mensagem: form.mensagem.value.trim(),
-  };
+  const okServico = erroEtapa("etapa-servico", servico ? "" : "Escolha um serviço.");
+  const okDia = erroEtapa("etapa-dia", dia ? "" : "Escolha um dia.");
+  const okHora = erroEtapa("etapa-horario", horario ? "" : dia ? "Escolha um horário." : "Escolha um dia e depois o horário.");
+  const campoNome = f.nome.closest(".campo");
+  campoNome.classList.toggle("erro", nome.length < 2);
+  campoNome.querySelector(".campo__erro").textContent = nome.length < 2 ? "Informe seu nome." : "";
 
-  // Sem chave de e-mail configurada: envia pelo WhatsApp
-  if (!CONFIG.web3formsKey) {
-    const texto =
-      `Olá! Meu nome é ${dados.nome}.\n` +
-      `Tenho interesse em: ${dados.interesse}.\n` +
-      `Melhor período: ${dados.periodo}.\n` +
-      `Meu WhatsApp: ${dados.telefone}` +
-      (dados.mensagem ? `\n\n${dados.mensagem}` : "");
-    window.open(linkWhatsApp(texto), "_blank", "noopener");
-    status.classList.add("ok");
-    status.textContent = "Abrimos o WhatsApp com sua mensagem pronta. É só tocar em enviar.";
+  if (!(okServico && okDia && okHora && nome.length >= 2)) {
+    agendaStatus.className = "resumo__nota falha";
+    agendaStatus.textContent = "Falta completar o pedido.";
+    const primeiro = !okServico ? "#etapa-servico input" : !okDia ? "#etapa-dia input:not(:disabled)" : !okHora ? "#etapa-horario input, #etapa-dia input:not(:disabled)" : "#a-nome";
+    const alvo = document.querySelector(primeiro);
+    alvo?.closest("fieldset, .campo")?.scrollIntoView({ behavior: reduzMovimento ? "auto" : "smooth", block: "center" });
+    alvo?.focus({ preventScroll: true });
     return;
   }
 
-  const botao = form.querySelector("button[type=submit]");
-  botao.disabled = true;
-  botao.textContent = "Enviando…";
-  try {
-    const resp = await fetch("https://api.web3forms.com/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        access_key: CONFIG.web3formsKey,
-        subject: `Novo pedido de horário: ${dados.nome}`,
-        from_name: "Site Ipê Odontologia",
-        ...dados,
-      }),
-    });
-    const json = await resp.json();
-    if (!json.success) throw new Error(json.message);
-    form.reset();
-    status.classList.add("ok");
-    status.textContent = "Pedido enviado. Vamos responder pelo WhatsApp em até 1 hora no horário comercial.";
-  } catch (err) {
-    status.classList.add("falha");
-    status.textContent = "Não foi possível enviar agora. Tente de novo ou chame no WhatsApp: (34) 90000-0000.";
-  } finally {
-    botao.disabled = false;
-    botao.textContent = "Pedir horário";
-  }
+  const obs = f.obs.value.trim();
+  const texto =
+    "Olá, Dr. Flavio! Gostaria de agendar um horário pelo site.\n\n" +
+    `*Serviço:* ${servico}\n` +
+    `*Dia:* ${fmtDiaLongo.format(deIso(dia))}\n` +
+    `*Horário:* ${horario}\n` +
+    `*Nome:* ${nome}` +
+    (obs ? `\n*Observação:* ${obs}` : "") +
+    "\n\nAguardo a confirmação. Obrigado!";
+
+  window.open(linkWhatsApp(texto), "_blank", "noopener");
+  agendaStatus.className = "resumo__nota ok";
+  agendaStatus.textContent = "Abrimos o WhatsApp com a mensagem pronta. Toque em enviar para concluir o pedido.";
 });
+
+// Cartões de tratamento: "Agendar" já escolhe o serviço
+document.querySelectorAll("[data-servico]").forEach((a) =>
+  a.addEventListener("click", () => {
+    const radio = agendaForm.querySelector(`input[name="servico"][value="${a.dataset.servico}"]`);
+    if (radio) { radio.checked = true; radio.dispatchEvent(new Event("change", { bubbles: true })); }
+  })
+);
+
+montaDias();
+atualizaResumo();
 
 // ---- Bibliotecas externas (carregadas com defer) ----
 window.addEventListener("DOMContentLoaded", () => {
@@ -177,104 +226,25 @@ window.addEventListener("DOMContentLoaded", () => {
   if (!window.gsap || reduzMovimento) return;
   gsap.registerPlugin(ScrollTrigger);
 
-  // ---- Cena de abertura: a escova limpa os dentes conforme a página rola ----
-  const cena = document.getElementById("cena");
-  if (cena) {
-    cena.classList.add("cena--animada");
-    const q = (s) => cena.querySelectorAll(s);
-    // No celular, aproxima o enquadramento para os dentes ficarem maiores
-    const svgCena = cena.querySelector(".cena__svg");
-    const ajustaEnquadramento = () =>
-      svgCena.setAttribute("viewBox", window.matchMedia("(max-width: 600px)").matches ? "130 70 740 380" : "0 0 1000 500");
-    ajustaEnquadramento();
-    window.addEventListener("resize", ajustaEnquadramento, { passive: true });
-    const escova = document.getElementById("escova");
-    const dentes = [...q(".dente")];
-    const centros = [230, 410, 590, 770];     // posição x de cada dente no desenho
-    const contato = 85;                        // meio das cerdas, a partir da ponta da escova
-    const xInicio = 50, xFim = 900, tIni = 1, tFim = 7;
-    const passa = (cx) => tIni + ((cx - contato - xInicio) / (xFim - xInicio)) * (tFim - tIni);
-
-    // Estado inicial: dentes sujos e tristes, escova fora da tela
-    gsap.set(q(".dente__amarelado"), { opacity: 0.75 });
-    gsap.set(q(".dente__manchas, .dente__sobrancelha"), { opacity: 1 });
-    gsap.set(q(".dente__boca--triste"), { opacity: 1 });
-    gsap.set(q(".dente__boca--feliz"), { scale: 0, transformOrigin: "50% 0%" });
-    gsap.set(q(".dente__bochecha"), { opacity: 0 });
-    gsap.set(q(".dente__espuma"), { opacity: 1 });
-    gsap.set(q(".dente__espuma circle"), { scale: 0, opacity: 0, transformOrigin: "50% 50%" });
-    gsap.set(q(".cena__brilho"), { scale: 0, rotation: -90, transformOrigin: "50% 50%" });
-    gsap.set(escova, { x: -650, y: 160, rotation: -8, transformOrigin: "85px 0px" });
-
-    const tl = gsap.timeline({
-      defaults: { ease: "power1.inOut" },
-      scrollTrigger: {
-        trigger: cena,
-        start: () => `top ${topo.offsetHeight}px`,
-        end: "+=200%",
-        pin: true,
-        scrub: 0.6,
-        anticipatePin: 1,
-      },
-    });
-
-    // Escova entra, atravessa os dentes esfregando e sai pela direita
-    tl.to(escova, { x: xInicio, y: 120, rotation: 0, duration: tIni, ease: "power2.out" }, 0)
-      .to(escova, { x: xFim, duration: tFim - tIni, ease: "none" }, tIni)
-      .to(escova, { y: 225, duration: 0.25, repeat: 23, yoyo: true, ease: "sine.inOut" }, tIni)
-      .to(escova, { rotation: 4, duration: 0.5, repeat: 11, yoyo: true, ease: "sine.inOut" }, tIni);
-
-    // Cada dente fica limpo quando a escova passa por ele
-    dentes.forEach((d, i) => {
-      const t = passa(centros[i]);
-      const s = (sel) => d.querySelectorAll(sel);
-      tl.to(s(".dente__espuma circle"), { scale: 1, opacity: 1, duration: 0.35, stagger: 0.03, ease: "back.out(2)" }, t - 0.3)
-        .to(s(".dente__manchas, .dente__amarelado, .dente__sobrancelha"), { opacity: 0, duration: 0.5 }, t - 0.2)
-        .to(s(".dente__boca--triste"), { opacity: 0, duration: 0.2 }, t + 0.25)
-        .to(s(".dente__boca--feliz"), { scale: 1, duration: 0.35, ease: "back.out(2.5)" }, t + 0.3)
-        .to(s(".dente__bochecha"), { opacity: 0.7, duration: 0.3 }, t + 0.35)
-        .to(d, { y: -14, duration: 0.18, repeat: 1, yoyo: true, ease: "power2.out" }, t + 0.3);
-    });
-
-    // Final: espuma some, brilhos aparecem e os dentes comemoram
-    tl.to(escova, { x: 1750, y: 40, rotation: -12, duration: 0.9, ease: "power2.in" }, tFim)
-      .to(q(".dente__espuma circle"), { scale: 1.4, opacity: 0, duration: 0.5, stagger: 0.01 }, tFim)
-      .to(q(".cena__brilho"), { scale: 1, rotation: 0, duration: 0.6, stagger: 0.07, ease: "back.out(3)" }, tFim + 0.2)
-      .to(dentes, { y: -22, duration: 0.25, stagger: 0.08, repeat: 1, yoyo: true, ease: "power2.out" }, tFim + 0.4)
-      .to({}, { duration: 0.8 }); // pausa curta antes de soltar a página
-
-    // Legendas que trocam conforme a escova avança (uma frase por vez)
-    const legendas = [...q(".cena__legenda")];
-    const tp = centros.map(passa);             // momento em que a escova passa em cada dente
-    const janelas = [                          // [entra, sai] de cada legenda
-      [0, 0.6],
-      [tp[0] - 0.6, tp[1] + 0.4],
-      [tp[1] + 0.6, tp[2] + 0.5],
-      [tp[2] + 0.7, tFim - 0.3],
-      [tFim + 0.5, null],
-    ];
-    gsap.set(legendas[0], { autoAlpha: 1 });
-    janelas.forEach(([entra, sai], i) => {
-      const el = legendas[i];
-      if (i > 0) tl.fromTo(el, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out" }, entra);
-      if (sai !== null) tl.to(el, { autoAlpha: 0, y: -14, duration: 0.3, ease: "power2.in" }, sai);
-    });
-
-    // Barra de progresso acompanha a cena inteira
-    tl.fromTo(cena.querySelector(".cena__progresso span"), { scaleX: 0 }, { scaleX: 1, ease: "none", duration: tl.duration() }, 0);
-  }
-
-  // Entrada do hero com o "sorriso" se desenhando (agora dispara quando o hero aparece)
+  // Momento principal: nome entra, o "sorriso" se desenha e a foto se revela
   const arco = document.querySelector(".sorriso path");
   const comprimento = arco.getTotalLength();
   gsap.set(arco, { strokeDasharray: comprimento, strokeDashoffset: comprimento });
 
-  gsap.timeline({ defaults: { ease: "power3.out" }, scrollTrigger: { trigger: ".hero", start: "top 75%" } })
-    .from(".hero__titulo .linha > span", { yPercent: 110, duration: 1, stagger: 0.12 })
-    .to(arco, { strokeDashoffset: 0, duration: 1.1, ease: "power2.inOut" }, "-=0.45")
+  gsap.timeline({ defaults: { ease: "power3.out" } })
+    .from(".hero__sobre", { opacity: 0, y: 12, duration: 0.6 })
+    .from(".hero__titulo .linha > span", { yPercent: 110, duration: 1, stagger: 0.12 }, "-=0.3")
+    .from(".hero__foto .moldura", { clipPath: "inset(100% 0 0 0 round 999px 999px 28px 28px)", duration: 1.2, ease: "power3.inOut" }, 0.1)
+    .from(".hero__foto .moldura img", { scale: 1.15, duration: 1.6 }, 0.1)
+    .to(arco, { strokeDashoffset: 0, duration: 1.1, ease: "power2.inOut" }, "-=0.9")
     .from(".hero__lead, .hero__acoes", { opacity: 0, y: 16, duration: 0.7, stagger: 0.1 }, "-=0.7")
-    .from(".agenda", { opacity: 0, y: 30, duration: 0.8 }, "-=0.6")
-    .from(".agenda__lista li", { opacity: 0, x: -12, duration: 0.4, stagger: 0.08 }, "-=0.4");
+    .from(".selo", { opacity: 0, y: 20, duration: 0.7 }, "-=0.5");
+
+  // Fotos da seção Sobre aparecem ao rolar
+  gsap.from(".sobre__foto", {
+    scrollTrigger: { trigger: ".sobre__fotos", start: "top 80%" },
+    opacity: 0, y: 30, duration: 0.8, stagger: 0.12, ease: "power2.out",
+  });
 
   // Recalcula posições depois que as fontes carregam (o título muda de altura)
   document.fonts?.ready.then(() => ScrollTrigger.refresh());

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="1200" height="1200" role="img" aria-label="Dr. Flavio no consultório">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#CFE8FC"/><stop offset="1" stop-color="#DCE4F7"/></linearGradient></defs>
+  <rect width="1200" height="1200" fill="url(#g)"/>
+  <g fill="#FFFFFF" opacity=".7"><circle cx="600.0" cy="432.0" r="180.0"/>
+    <path d="M72.0 1200 C72.0 738.0 309.59999999999997 666.0 600.0 666.0 C890.4000000000001 666.0 1128.0 738.0 1128.0 1200 Z"/></g>
+  <g transform="translate(600.0 840.0)">
+    <rect x="-480.0" y="0" width="960.0" height="324.0" rx="48.0" fill="#0B2E59" fill-opacity=".9"/>
+    <g transform="translate(0 81.0)" fill="none" stroke="#4CB3F5" stroke-width="7.92" stroke-linejoin="round">
+      <rect x="-39.6" y="-27.36" width="79.2" height="57.6" rx="10.080000000000002"/>
+      <path d="M-14.4 -27.36l5.76 -10.799999999999999h17.28l5.76 10.799999999999999"/>
+      <circle cx="0" cy="1.44" r="15.84"/>
+    </g>
+    <text x="0" y="200.88" text-anchor="middle" font-family="Figtree, Arial, Helvetica, sans-serif" font-weight="700" font-size="60.0" fill="#FFFFFF">Dr. Flavio no consultório</text>
+    <text x="0" y="275.4" text-anchor="middle" font-family="Figtree, Arial, Helvetica, sans-serif" font-size="40.800000000000004" fill="#CFE8FC">Quadrada · 1200 × 1200 px</text>
+  </g>
+</svg>
