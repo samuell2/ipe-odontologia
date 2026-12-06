@@ -11,7 +11,7 @@ Site estático (HTML, CSS e JS puros, sem build). Publicado na Vercel a partir d
 
 ## O que ainda falta preencher
 
-1. **Fotos do Dr. Flavio**: a foto do topo (fundo inteiro) já é a real: `img/fotos/dr-flavio-1600.webp`/`.jpg` e `dr-flavio-900.webp`/`.jpg` (versão leve para celular), mais `dr-flavio-og.jpg` (prévia ao compartilhar o link). A foto da seção "Tecnologia com propósito" também é real: `dr-flavio-lupa-1600`/`-900` (`.webp` e `.jpg`). Se trocar essa foto, ajuste `ALVO_LUPA` no `js/main.js` para o ponto onde a lente deve parar (fração da largura e da altura da imagem). As demais ainda são imagens padrão: substitua os arquivos e troque a extensão no `index.html` (procure por `TROCAR`).
+1. **Fotos do Dr. Flavio**: a foto do topo (fundo inteiro) já é a real: `img/fotos/dr-flavio-1600.webp`/`.jpg` e `dr-flavio-900.webp`/`.jpg` (versão leve para celular), mais `dr-flavio-og.jpg` (prévia ao compartilhar o link). A foto da seção "Tecnologia com propósito" também é real: `dr-flavio-lupa-1600`/`-900` (`.webp` e `.jpg`). Ela aparece com uma animação de lente de aumento; se trocar essa foto, ajuste `ALVO_LUPA` no `js/main.js` para o ponto onde a lente termina antes de abrir a imagem (fração da largura e da altura). As demais ainda são imagens padrão: substitua os arquivos e troque a extensão no `index.html` (procure por `TROCAR`).
    | Arquivo atual | Onde aparece | Formato |
    |---|---|---|
    | `dr-flavio-atendendo.svg` | Seção "Quem vai cuidar de você" (foto grande) | Vertical, 1200 × 1500 px |
@@ -20,7 +20,7 @@ Site estático (HTML, CSS e JS puros, sem build). Publicado na Vercel a partir d
 
    Use JPG ou WebP com até ~300 KB cada.
 2. **CRO**: troque `CRO-MG 00.000` no topo, na seção Sobre e no rodapé (obrigatório pelo Código de Ética do CFO).
-3. **Formação e especialização**: na seção Sobre (procure por `a preencher`).
+3. **Formação e especialização**: na seção Sobre (procure por `a preencher`). Na seção Tecnologia, confirmar os recursos citados (procure por `CONFIRMAR`).
 4. **Endereço e mapa**: hoje apontam para a Igreja Matriz de São Domingos, só como exemplo. Troque o endereço, o `src` do `<iframe>` e os dados estruturados no `<head>`.
 5. **Convênios, estacionamento e horários** na faixa abaixo do topo e na seção Localização.
 

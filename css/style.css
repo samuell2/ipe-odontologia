@@ -335,13 +335,12 @@ p { margin: 0; }
   display: grid; grid-template-columns: 44px 1fr; column-gap: 14px; padding: 14px 0; border-top: 1px solid var(--linha);
 }
 .tec__lista li:last-child { border-bottom: 1px solid var(--linha); }
+.tec__lista { counter-reset: tec; }
 .tec__lista li::before {
-  content: ""; grid-row: 1 / 3; width: 44px; height: 44px; border-radius: 50%;
-  border: 2px solid var(--madeira);
-  background: radial-gradient(circle, var(--madeira) 0 3px, transparent 4px),
-    linear-gradient(var(--madeira), var(--madeira)) center / 2px 60% no-repeat,
-    linear-gradient(90deg, var(--madeira), var(--madeira)) center / 60% 2px no-repeat;
-  opacity: .9;
+  counter-increment: tec; content: counter(tec, decimal-leading-zero);
+  grid-row: 1 / 3; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 700; font-size: .85rem;
+  color: var(--madeira); border: 2px solid var(--madeira);
 }
 .tec__lista strong { color: var(--verde); }
 .tec__lista span { color: var(--cinza); font-size: .95rem; }
@@ -369,11 +368,6 @@ p { margin: 0; }
 .lupa__mira::before {
   content: ""; position: absolute; inset: 7%; border-radius: 50%;
   border: 1.5px dashed rgba(255, 255, 255, .7);
-}
-.lupa__rotulo {
-  position: absolute; z-index: 2; right: 10%; bottom: 10%;
-  font-weight: 700; font-size: .85rem; color: var(--verde); background: var(--papel);
-  padding: 3px 9px; border-radius: 999px; box-shadow: 0 4px 10px rgba(0, 0, 0, .2);
 }
 
 /* ---------- Faixa ---------- */

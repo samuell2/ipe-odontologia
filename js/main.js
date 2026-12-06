@@ -282,13 +282,13 @@ document.querySelectorAll("[data-servico]").forEach((a) =>
 montaDias();
 atualizaResumo();
 
-// ---- Lupa: lente de aumento sobre a foto da seção Tecnologia ----
+// ---- Lupa: animação que revela a foto da seção Tecnologia ----
 const tecFoto = document.getElementById("tec-foto");
 const tecImg = tecFoto.querySelector(".tec__img");
 const lupa = document.getElementById("lupa");
 const lupaImg = lupa.querySelector(".lupa__img");
-const ALVO_LUPA = { x: 0.478, y: 0.335 };   // posição dos óculos-lupa na foto (fração da largura/altura)
-const lente = { x: ALVO_LUPA.x, y: ALVO_LUPA.y, z: 2.6 };
+const ALVO_LUPA = { x: 0.478, y: 0.335 };   // onde a lente termina antes de abrir a foto (os óculos-lupa)
+const lente = { x: 0.3, y: 0.8, z: 2.2 };
 
 function posicionaLupa() {
   const W = tecFoto.clientWidth, H = tecFoto.clientHeight;
@@ -323,11 +323,7 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  if (!window.gsap || reduzMovimento) {
-    lupa.style.visibility = "visible";
-    posicionaLupa();
-    return;
-  }
+  if (!window.gsap || reduzMovimento) return;   // sem animação: a foto aparece normalmente e a lente fica escondida
   gsap.registerPlugin(ScrollTrigger);
 
   // Momento principal: a foto se aproxima, o nome sobe e o "sorriso" se desenha
@@ -397,51 +393,36 @@ window.addEventListener("DOMContentLoaded", () => {
     opacity: 0, scale: 0.6, duration: 0.35, stagger: { each: 0.012, from: "start" }, ease: "back.out(2)",
   });
 
-  // Lupa: a foto se abre a partir dos óculos, a lente percorre a imagem e foca na lupa 3,5×
-  const centro = `${ALVO_LUPA.x * 100}% ${ALVO_LUPA.y * 100}%`;
-  gsap.set(tecImg, { clipPath: `circle(0% at ${centro})` });
-  Object.assign(lente, { x: 0.3, y: 0.8, z: 1.7 });
+  // Lupa: a lente percorre a foto como um holofote, para nos óculos e a imagem se abre a partir dali
+  const raioFoco = () => (lupa.offsetWidth / tecFoto.clientWidth) * 50 + 6;   // raio do "holofote" em % da largura
+  const recorte = (r) => `circle(${r}% at ${lente.x * 100}% ${lente.y * 100}%)`;
+  gsap.set(tecImg, { clipPath: "circle(0% at 30% 80%)" });
   gsap.set(lupa, { scale: 0, autoAlpha: 0 });
-  gsap.set(".lupa__rotulo", { scale: 0 });
   gsap.from(".tec__lista li", {
     scrollTrigger: { trigger: ".tec__lista", start: "top 88%" },
     opacity: 0, x: -24, duration: 0.5, stagger: 0.1, ease: "power2.out",
   });
 
-  let lupaPronta = false;
   ScrollTrigger.create({
     trigger: tecFoto,
     start: "top 65%",
     once: true,
     onEnter: () => {
+      const foco = { r: 0 };
+      const atualiza = () => { posicionaLupa(); gsap.set(tecImg, { clipPath: recorte(foco.r) }); };
       posicionaLupa();
-      gsap.timeline({ onUpdate: posicionaLupa, onComplete: () => { lupaPronta = true; } })
-        .to(tecImg, { clipPath: `circle(150% at ${centro})`, duration: 1.2, ease: "power2.inOut" })
-        .to(lupa, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "back.out(1.8)" }, 0.7)
-        .to(lente, { x: 0.72, y: 0.82, duration: 0.9, ease: "sine.inOut" }, 1.0)
-        .to(lente, { x: 0.2, y: 0.4, duration: 0.95, ease: "sine.inOut" })
-        .to(lente, { x: ALVO_LUPA.x, y: ALVO_LUPA.y, duration: 0.8, ease: "power3.out" })
-        .fromTo(lupaImg, { filter: "blur(4px)" }, { filter: "blur(0px)", duration: 0.7, ease: "power2.out" }, "-=0.35")
-        .to(lente, { z: 2.6, duration: 0.7, ease: "power2.out" }, "<")
-        .fromTo(".lupa__mira", { rotation: -120 }, { rotation: 0, duration: 0.8, ease: "power3.out" }, "<")
-        .to(".lupa__rotulo", { scale: 1, duration: 0.45, ease: "back.out(3)" }, "-=0.2")
-        .fromTo(lupa, { boxShadow: "0 0 0 2px rgba(31,58,50,.55), 0 0 0 0 rgba(201,146,99,.7), 0 18px 40px rgba(0,0,0,.35)" },
-          { boxShadow: "0 0 0 2px rgba(31,58,50,.55), 0 0 0 22px rgba(201,146,99,0), 0 18px 40px rgba(0,0,0,.35)", duration: 0.9, ease: "power2.out" }, "-=0.3");
+      gsap.timeline({ onUpdate: atualiza, onComplete: () => gsap.set(tecImg, { clearProps: "clipPath" }) })
+        .to(lupa, { autoAlpha: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, 0)
+        .to(foco, { r: raioFoco(), duration: 0.5, ease: "power2.out" }, 0)
+        .to(lente, { x: 0.72, y: 0.8, duration: 0.8, ease: "sine.inOut" }, 0.35)
+        .to(lente, { x: 0.22, y: 0.42, duration: 0.85, ease: "sine.inOut" })
+        .to(lente, { x: ALVO_LUPA.x, y: ALVO_LUPA.y, duration: 0.7, ease: "power3.out" })
+        .fromTo(lupaImg, { filter: "blur(3px)" }, { filter: "blur(0px)", duration: 0.5 }, "-=0.3")
+        .fromTo(".lupa__mira", { rotation: -120 }, { rotation: 0, duration: 0.6, ease: "power3.out" }, "<")
+        .to(foco, { r: 150, duration: 1.1, ease: "power2.inOut" }, "+=0.15")
+        .to(lupa, { scale: 1.6, autoAlpha: 0, duration: 0.6, ease: "power2.in" }, "<");
     },
   });
-
-  // Depois da animação, no computador a lente segue o mouse sobre a foto
-  if (window.matchMedia("(pointer: fine)").matches) {
-    const vaiX = gsap.quickTo(lente, "x", { duration: 0.45, ease: "power3.out", onUpdate: posicionaLupa });
-    const vaiY = gsap.quickTo(lente, "y", { duration: 0.45, ease: "power3.out", onUpdate: posicionaLupa });
-    tecFoto.addEventListener("pointermove", (e) => {
-      if (!lupaPronta) return;
-      const r = tecFoto.getBoundingClientRect();
-      vaiX((e.clientX - r.left) / r.width);
-      vaiY((e.clientY - r.top) / r.height);
-    });
-    tecFoto.addEventListener("pointerleave", () => { if (lupaPronta) { vaiX(ALVO_LUPA.x); vaiY(ALVO_LUPA.y); } });
-  }
 
   // Dúvidas e localização
   gsap.from(".duvidas details", {
