@@ -55,26 +55,35 @@
 
       <form class="agenda-form" id="agenda-form" novalidate>
         <div class="agenda-form__passos">
-          <div class="emergencia" id="emergencia">
+          <fieldset class="etapa etapa--tipo" id="etapa-tipo">
+            <legend>O que você precisa?</legend>
+            <div class="tipos">
+              <label class="tipo"><input type="radio" name="tipo" value="agendar" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><b>Agendar consulta</b><small>Serviços, dia e horário</small></span></label>
+              <label class="tipo"><input type="radio" name="tipo" value="duvida"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 8a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="13.3" r="1" fill="currentColor"/></svg><b>Tirar uma dúvida</b><small>Pergunte direto ao Dr. Flavio</small></span></label>
+              <label class="tipo"><input type="radio" name="tipo" value="encaminhar"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5c-2 0-3.2 1.4-3.2 3.6 0 2.7 1.2 4.2 1.9 7.2.3 1.5.9 2.5 1.8 2.5s1.2-1.8 1.5-3.3c.3-1.2.6-1.8 1-1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14 11l6 0M17 8l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Sou dentista e quero encaminhar um caso</b><small>Envie o caso de um paciente</small></span></label>
+            </div>
+          </fieldset>
+
+          <div class="emergencia" id="emergencia" data-modo="agendar">
             <p class="emergencia__texto"><strong>Com dor, inchaço ou dente quebrado?</strong><span id="emergencia-ajuda">Marque como emergência e o Dr. Flavio prioriza seu atendimento.</span></p>
             <button type="button" class="botao-emergencia" id="btn-emergencia" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg><span>Emergência</span></button>
           </div>
-          <fieldset class="etapa" id="etapa-servico">
-            <legend><span class="etapa__num">1</span> Serviço</legend>
+          <fieldset class="etapa" id="etapa-servico" data-modo="agendar encaminhar">
+            <legend><span class="etapa__num">1</span> <span id="servico-titulo">Serviços</span> <small class="etapa__dica" id="servico-dica">escolha um ou mais</small></legend>
             <div class="servicos" role="presentation">
-              <label class="servico"><input type="radio" name="servico" value="Avaliação (primeira consulta)" data-duracao="50 min"><span class="servico__nome"><b>Avaliação (primeira consulta)</b><small>Exame completo e plano por escrito</small></span><span class="servico__tempo">50 min</span></label>
-              <label class="servico"><input type="radio" name="servico" value="Limpeza e prevenção" data-duracao="40 min"><span class="servico__nome"><b>Limpeza e prevenção</b><small>Tártaro, polimento e flúor</small></span><span class="servico__tempo">40 min</span></label>
-              <label class="servico"><input type="radio" name="servico" value="Clareamento" data-duracao="1h30"><span class="servico__nome"><b>Clareamento</b><small>Sessão de consultório</small></span><span class="servico__tempo">1h30</span></label>
-              <label class="servico"><input type="radio" name="servico" value="Aparelho e alinhadores" data-duracao="50 min"><span class="servico__nome"><b>Aparelho e alinhadores</b><small>Avaliação ou manutenção</small></span><span class="servico__tempo">50 min</span></label>
-              <label class="servico"><input type="radio" name="servico" value="Implantes" data-duracao="1h"><span class="servico__nome"><b>Implantes</b><small>Avaliação com planejamento</small></span><span class="servico__tempo">1h</span></label>
-              <label class="servico"><input type="radio" name="servico" value="Tratamento de canal" data-duracao="1h30"><span class="servico__nome"><b>Tratamento de canal</b><small>Sessão com microscópio</small></span><span class="servico__tempo">1h30</span></label>
-              <label class="servico"><input type="radio" name="servico" value="Restaurações" data-duracao="45 min"><span class="servico__nome"><b>Restaurações</b><small>Resina na cor do dente</small></span><span class="servico__tempo">45 min</span></label>
-              <label class="servico"><input type="radio" name="servico" value="Odontopediatria" data-duracao="30 min"><span class="servico__nome"><b>Consulta para criança</b><small>A partir do primeiro dentinho</small></span><span class="servico__tempo">30 min</span></label>
+              <label class="servico"><input type="checkbox" name="servico" value="Avaliação (primeira consulta)" data-duracao="50 min"><span class="servico__nome"><b>Avaliação (primeira consulta)</b><small>Exame completo e plano por escrito</small></span><span class="servico__tempo">50 min</span></label>
+              <label class="servico"><input type="checkbox" name="servico" value="Limpeza e prevenção" data-duracao="40 min"><span class="servico__nome"><b>Limpeza e prevenção</b><small>Tártaro, polimento e flúor</small></span><span class="servico__tempo">40 min</span></label>
+              <label class="servico"><input type="checkbox" name="servico" value="Clareamento" data-duracao="1h30"><span class="servico__nome"><b>Clareamento</b><small>Sessão de consultório</small></span><span class="servico__tempo">1h30</span></label>
+              <label class="servico"><input type="checkbox" name="servico" value="Aparelho e alinhadores" data-duracao="50 min"><span class="servico__nome"><b>Aparelho e alinhadores</b><small>Avaliação ou manutenção</small></span><span class="servico__tempo">50 min</span></label>
+              <label class="servico"><input type="checkbox" name="servico" value="Implantes" data-duracao="1h"><span class="servico__nome"><b>Implantes</b><small>Avaliação com planejamento</small></span><span class="servico__tempo">1h</span></label>
+              <label class="servico"><input type="checkbox" name="servico" value="Tratamento de canal" data-duracao="1h30"><span class="servico__nome"><b>Tratamento de canal</b><small>Sessão com microscópio</small></span><span class="servico__tempo">1h30</span></label>
+              <label class="servico"><input type="checkbox" name="servico" value="Restaurações" data-duracao="45 min"><span class="servico__nome"><b>Restaurações</b><small>Resina na cor do dente</small></span><span class="servico__tempo">45 min</span></label>
+              <label class="servico"><input type="checkbox" name="servico" value="Odontopediatria" data-duracao="30 min"><span class="servico__nome"><b>Consulta para criança</b><small>A partir do primeiro dentinho</small></span><span class="servico__tempo">30 min</span></label>
             </div>
             <p class="etapa__erro" aria-live="polite"></p>
           </fieldset>
 
-          <fieldset class="etapa" id="etapa-dia">
+          <fieldset class="etapa" id="etapa-dia" data-modo="agendar">
             <legend><span class="etapa__num">2</span> Dia</legend>
             <div class="calendario" id="calendario">
               <div class="calendario__topo">
@@ -89,7 +98,38 @@
             <p class="etapa__erro" aria-live="polite"></p>
           </fieldset>
 
-          <fieldset class="etapa" id="etapa-horario">
+          <!-- Dentista encaminhando um caso -->
+          <fieldset class="etapa" id="etapa-caso" data-modo="encaminhar" hidden>
+            <legend><span class="etapa__num">2</span> Sobre o caso</legend>
+            <div class="campos-caso">
+              <div class="campo">
+                <label for="a-cro">Seu CRO <small>(opcional)</small></label>
+                <input id="a-cro" name="cro" type="text" placeholder="Ex.: CRO-MG 12.345">
+              </div>
+              <div class="campo">
+                <label for="a-paciente">Nome do paciente <small>(opcional)</small></label>
+                <input id="a-paciente" name="paciente" type="text">
+              </div>
+              <div class="campo">
+                <label for="a-caso">Resumo do caso</label>
+                <textarea id="a-caso" name="caso" rows="5" placeholder="Ex.: paciente com dor no 36, indicação de tratamento de canal. Posso enviar a radiografia por aqui."></textarea>
+                <span class="campo__erro" aria-live="polite"></span>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Dúvida -->
+          <fieldset class="etapa etapa--larga" id="etapa-duvida" data-modo="duvida" hidden>
+            <legend>Sua dúvida</legend>
+            <div class="campo">
+              <label for="a-duvida" class="sr-only">Escreva sua dúvida</label>
+              <textarea id="a-duvida" name="duvida" rows="6" placeholder="Ex.: o clareamento deixa os dentes sensíveis? Quanto tempo dura o resultado?"></textarea>
+              <span class="campo__erro" aria-live="polite"></span>
+            </div>
+            <p class="etapa__nota">O Dr. Flavio responde pelo WhatsApp. Para dor ou urgência, escolha "Agendar consulta" e toque em Emergência.</p>
+          </fieldset>
+
+          <fieldset class="etapa" id="etapa-horario" data-modo="agendar">
             <legend><span class="etapa__num">3</span> Horário</legend>
             <div class="horarios" id="horarios"><p class="horarios__vazio">Escolha um dia para ver os horários.</p></div>
             <p class="etapa__erro" aria-live="polite"></p>
@@ -99,10 +139,12 @@
         <aside class="resumo" aria-label="Resumo do agendamento">
           <p class="resumo__titulo">Seu pedido</p>
           <dl class="resumo__lista">
-            <div><dt>Serviço</dt><dd id="r-servico">—</dd></div>
-            <div><dt>Dia</dt><dd id="r-dia">—</dd></div>
-            <div><dt>Horário</dt><dd id="r-horario">—</dd></div>
-            <div class="resumo__prioridade">
+            <div><dt>Tipo</dt><dd id="r-tipo">Consulta</dd></div>
+            <div data-modo="agendar encaminhar"><dt id="r-servico-rotulo">Serviços</dt><dd id="r-servico">—</dd></div>
+            <div data-modo="agendar"><dt>Tempo estimado</dt><dd id="r-tempo">—</dd></div>
+            <div data-modo="agendar"><dt>Dia</dt><dd id="r-dia">—</dd></div>
+            <div data-modo="agendar"><dt>Horário</dt><dd id="r-horario">—</dd></div>
+            <div class="resumo__prioridade" data-modo="agendar encaminhar">
               <dt id="r-prioridade-rotulo">Prioridade</dt>
               <dd>
                 <div class="prioridades" role="radiogroup" aria-labelledby="r-prioridade-rotulo">
@@ -115,11 +157,11 @@
             </div>
           </dl>
           <div class="campo">
-            <label for="a-nome">Seu nome</label>
+            <label for="a-nome" id="nome-rotulo">Seu nome</label>
             <input id="a-nome" name="nome" type="text" autocomplete="name" required>
             <span class="campo__erro" aria-live="polite"></span>
           </div>
-          <div class="campo">
+          <div class="campo" data-modo="agendar">
             <label for="a-obs">Observação <small>(opcional)</small></label>
             <textarea id="a-obs" name="obs" rows="2" placeholder="Ex.: sinto sensibilidade no dente de baixo"></textarea>
           </div>

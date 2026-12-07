@@ -33,6 +33,8 @@ A logo foi redesenhada em vetor (`img/logo-dr-flavio.svg`) e aparece no topo da 
 
 A pessoa escolhe o serviço numa lista (com a duração de cada um), o dia num calendário mensal e o horário, digita o nome e o site abre o WhatsApp (34) 98859-8223 com a mensagem pronta. Nada é salvo no site; o horário só fica confirmado quando o consultório responder.
 
+No topo da página, a pessoa escolhe **o que precisa**: "Agendar consulta", "Tirar uma dúvida" ou "Sou dentista e quero encaminhar um caso". Cada opção mostra só os campos dela e monta a mensagem certa: a dúvida pede só o texto e o nome; o encaminhamento pede nome do dentista, CRO e paciente (opcionais), procedimentos indicados (opcionais), prioridade e o resumo do caso. Links diretos: `agendar.html?tipo=duvida` e `agendar.html?tipo=encaminhar`. Dá para marcar **mais de um serviço**: o tempo estimado é a soma das durações, e os horários levam essa soma em conta.
+
 No resumo, a **Prioridade** tem três opções: Rotina, Urgente (pede o horário mais próximo) e Emergência. O botão **Emergência** do topo do agendamento e a opção "Emergência" ficam sincronizados; a emergência marca a mensagem como prioridade (começa com "🚨 EMERGÊNCIA") e deixa serviço, dia e horário opcionais; sem eles, a mensagem pede o primeiro horário disponível.
 
 No começo do `js/main.js`, no objeto `CONFIG`, dá para mudar:

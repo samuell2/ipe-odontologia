@@ -148,10 +148,12 @@ calProx.addEventListener("click", () => { mesVisivel.setMonth(mesVisivel.getMont
 
 function montaHorarios(dataIso) {
   const anterior = marcado("horario");
-  const duracao = duracaoEmMin(duracaoServico());
+  const duracao = duracaoTotalMin();
   const lista = horariosDoDia(deIso(dataIso), duracao);
   if (!lista.length) {
-    horariosEl.innerHTML = '<p class="horarios__vazio">Sem horários neste dia para este serviço. Escolha outro dia.</p>';
+    horariosEl.innerHTML = duracao > 240
+      ? '<p class="horarios__vazio">Os serviços escolhidos somam mais tempo do que cabe num período. Escolha menos serviços ou chame no WhatsApp para combinar.</p>'
+      : '<p class="horarios__vazio">Sem horários neste dia para estes serviços. Escolha outro dia.</p>';
     return;
   }
   const grupos = { Manhã: [], Tarde: [], Noite: [] };
@@ -171,9 +173,18 @@ function montaHorarios(dataIso) {
 
 const marcado = (nome) => agendaForm.querySelector(`input[name="${nome}"]:checked`)?.value || "";
 
-function duracaoServico() {
-  return agendaForm.querySelector('input[name="servico"]:checked')?.dataset.duracao || "";
+// Vários serviços podem ser marcados: o tempo estimado é a soma das durações
+const servicosMarcados = () => [...agendaForm.querySelectorAll('input[name="servico"]:checked')];
+const formataDuracao = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, "0") : ""}`);
+function duracaoTotalMin() {
+  return servicosMarcados().reduce((soma, el) => soma + duracaoEmMin(el.dataset.duracao), 0);
 }
+function duracaoServico() {
+  const total = duracaoTotalMin();
+  return total ? formataDuracao(total) : "";
+}
+const listaServicos = (comDuracao) =>
+  servicosMarcados().map((el) => (comDuracao ? `${el.value} (${el.dataset.duracao})` : el.value)).join(", ");
 
 function escreve(id, texto) {
   const el = document.getElementById(id);
@@ -183,8 +194,10 @@ function escreve(id, texto) {
 }
 
 function atualizaResumo() {
-  const dia = marcado("dia"), hora = marcado("horario"), servico = marcado("servico");
-  escreve("r-servico", servico ? `${servico} · ${duracaoServico()}` : "—");
+  const dia = marcado("dia"), hora = marcado("horario");
+  const nomes = servicosMarcados().map((el) => el.closest(".servico").querySelector("b").textContent);
+  escreve("r-servico", nomes.length ? nomes.join(" + ") : "—");
+  escreve("r-tempo", duracaoServico() || "—");
   escreve("r-dia", dia ? fmtDiaCurto.format(deIso(dia)).replace(".", "") : "—");
   escreve("r-horario", hora ? hora.replace(":", "h") : "—");
 }
@@ -200,7 +213,10 @@ function erroEtapa(id, texto) {
 const servicosEl = agendaForm.querySelector(".servicos");
 const calendarioEl = document.getElementById("calendario");
 function igualaAltura() {
-  servicosEl.style.setProperty("--altura-calendario", `${calendarioEl.offsetHeight}px`);
+  // No modo "encaminhar" o calendário some; a lista usa a altura do quadro do caso (ou 420 px)
+  const caso = document.getElementById("etapa-caso");
+  const ref = calendarioEl.offsetHeight || (caso && !caso.hidden ? caso.querySelector(".campos-caso").offsetHeight : 0) || 420;
+  servicosEl.style.setProperty("--altura-calendario", `${ref}px`);
   marcaFimLista();
 }
 function marcaFimLista() {
@@ -217,6 +233,7 @@ const AJUDA_PRIORIDADE = {
   "Emergência": "Serviço, dia e horário viram opcionais.",
 };
 let emergencia = false;
+let modo = "agendar";   // agendar | duvida | encaminhar
 const btnEmergencia = document.getElementById("btn-emergencia");
 const ajudaEmergencia = document.getElementById("emergencia-ajuda");
 const ajudaPadrao = ajudaEmergencia.textContent;
@@ -231,7 +248,8 @@ function definePrioridade(valor, animar = true) {
     ? "Emergência marcada. Serviço, dia e horário são opcionais: sem eles, pedimos o primeiro horário possível."
     : ajudaPadrao;
   document.getElementById("prioridade-ajuda").textContent = AJUDA_PRIORIDADE[valor];
-  document.getElementById("txt-enviar").textContent = emergencia ? "Enviar emergência pelo WhatsApp" : "Enviar pedido pelo WhatsApp";
+  const textoEnviar = modo !== "agendar" ? TEXTOS_MODO[modo].enviar : emergencia ? "Enviar emergência pelo WhatsApp" : "Enviar pedido pelo WhatsApp";
+  document.getElementById("txt-enviar").textContent = textoEnviar;
   ["etapa-servico", "etapa-dia", "etapa-horario"].forEach((id) => erroEtapa(id, ""));
   agendaStatus.className = "resumo__nota";
   agendaStatus.textContent = notaPadrao;
@@ -241,7 +259,44 @@ function definePrioridade(valor, animar = true) {
 }
 btnEmergencia.addEventListener("click", () => definePrioridade(emergencia ? "Rotina" : "Emergência"));
 
+// Tipo de contato: agendar consulta, tirar dúvida ou dentista encaminhando um caso.
+// Cada elemento com data-modo="..." só aparece nos modos listados.
+const TEXTOS_MODO = {
+  agendar:    { tipo: "Consulta", servicos: "Serviços", dica: "escolha um ou mais", nome: "Seu nome", enviar: "Enviar pedido pelo WhatsApp" },
+  duvida:     { tipo: "Dúvida", servicos: "Serviços", dica: "", nome: "Seu nome", enviar: "Enviar dúvida pelo WhatsApp" },
+  encaminhar: { tipo: "Encaminhamento", servicos: "Procedimentos indicados", dica: "(opcional)", nome: "Seu nome (dentista)", enviar: "Encaminhar caso pelo WhatsApp" },
+};
+function defineModo(novo) {
+  modo = novo;
+  const radio = agendaForm.querySelector(`input[name="tipo"][value="${novo}"]`);
+  if (radio && !radio.checked) radio.checked = true;
+  agendaForm.querySelectorAll("[data-modo]").forEach((el) => { el.hidden = !el.dataset.modo.split(" ").includes(novo); });
+  agendaForm.dataset.modoAtivo = novo;
+  const t = TEXTOS_MODO[novo];
+  document.getElementById("r-tipo").textContent = t.tipo;
+  document.getElementById("servico-titulo").textContent = t.servicos;
+  document.getElementById("r-servico-rotulo").textContent = t.servicos;
+  document.getElementById("servico-dica").textContent = t.dica;
+  document.getElementById("nome-rotulo").textContent = t.nome;
+  document.getElementById("a-nome").autocomplete = novo === "encaminhar" ? "off" : "name";
+  if (novo === "duvida" && emergencia) definePrioridade("Rotina", false);
+  ["etapa-servico", "etapa-dia", "etapa-horario"].forEach((id) => erroEtapa(id, ""));
+  agendaForm.querySelectorAll(".campo.erro").forEach((c) => { c.classList.remove("erro"); c.querySelector(".campo__erro").textContent = ""; });
+  document.getElementById("txt-enviar").textContent = emergencia && novo === "agendar" ? "Enviar emergência pelo WhatsApp" : t.enviar;
+  agendaStatus.className = "resumo__nota";
+  agendaStatus.textContent = notaPadrao;
+  igualaAltura();
+  if (window.ScrollTrigger) ScrollTrigger.refresh();
+}
+
+// Ao digitar, some o aviso de erro daquele campo
+agendaForm.addEventListener("input", (e) => {
+  const campo = e.target.closest(".campo.erro");
+  if (campo) { campo.classList.remove("erro"); campo.querySelector(".campo__erro").textContent = ""; }
+});
+
 agendaForm.addEventListener("change", (e) => {
+  if (e.target.name === "tipo") { defineModo(e.target.value); return; }
   if (e.target.name === "prioridade") { definePrioridade(e.target.value); return; }
   if (e.target.name === "dia") montaHorarios(e.target.value);
   if (e.target.name === "servico" && marcado("dia")) montaHorarios(marcado("dia"));
@@ -257,47 +312,79 @@ agendaForm.addEventListener("change", (e) => {
 agendaForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = agendaForm;
-  const servico = marcado("servico");
+  const servicos = servicosMarcados();
   const dia = marcado("dia");
   const horario = marcado("horario");
   const nome = f.nome.value.trim();
-
-  const okServico = emergencia || erroEtapa("etapa-servico", servico ? "" : "Escolha um serviço.");
-  const okDia = emergencia || erroEtapa("etapa-dia", dia ? "" : "Escolha um dia.");
-  const okHora = emergencia || erroEtapa("etapa-horario", horario ? "" : dia ? "Escolha um horário." : "Escolha um dia e depois o horário.");
-  const campoNome = f.nome.closest(".campo");
-  campoNome.classList.toggle("erro", nome.length < 2);
-  campoNome.querySelector(".campo__erro").textContent = nome.length < 2 ? "Informe seu nome." : "";
-
-  if (!(okServico && okDia && okHora && nome.length >= 2)) {
+  const erroCampo = (campo, texto) => {
+    const c = campo.closest(".campo");
+    c.classList.toggle("erro", !!texto);
+    c.querySelector(".campo__erro").textContent = texto || "";
+    return !texto;
+  };
+  const falhou = (alvo) => {
     agendaStatus.className = "resumo__nota falha";
     agendaStatus.textContent = "Falta completar o pedido.";
-    const primeiro = !okServico ? "#etapa-servico input" : !okDia ? "#etapa-dia input:not(:disabled)" : !okHora ? "#etapa-horario input, #etapa-dia input:not(:disabled)" : "#a-nome";
-    const alvo = document.querySelector(primeiro);
     alvo?.closest("fieldset, .campo")?.scrollIntoView({ behavior: reduzMovimento ? "auto" : "smooth", block: "center" });
     alvo?.focus({ preventScroll: true });
-    return;
-  }
+  };
+  const okNome = erroCampo(f.nome, nome.length < 2 ? "Informe seu nome." : "");
+  let texto = "";
 
-  const obs = f.obs.value.trim();
-  const prioridade = marcado("prioridade") || "Rotina";
-  const linhaServico = servico ? `*Serviço:* ${servico} (${duracaoServico()})\n` : "";
-  const linhaDia = dia ? `*Dia:* ${fmtDiaLongo.format(deIso(dia))}\n` : "";
-  const linhaHora = horario ? `*Horário:* ${horario}\n` : "";
-  const texto = emergencia
-    ? "🚨 *EMERGÊNCIA* 🚨\n" +
-      "Olá, Dr. Flavio! Estou com uma emergência odontológica e preciso de atendimento o quanto antes.\n\n" +
-      linhaServico +
-      (dia || horario ? `${linhaDia}${linhaHora}` : "*Dia e horário:* o primeiro disponível\n") +
+  if (modo === "duvida") {
+    const duvida = f.duvida.value.trim();
+    const okDuvida = erroCampo(f.duvida, duvida.length < 5 ? "Escreva sua dúvida." : "");
+    if (!okDuvida) return falhou(f.duvida);
+    if (!okNome) return falhou(f.nome);
+    texto = "Olá, Dr. Flavio! Vim pelo site e tenho uma dúvida.\n\n" +
+      `*Dúvida:* ${duvida}\n` +
       `*Nome:* ${nome}` +
-      (obs ? `\n*O que aconteceu:* ${obs}` : "") +
-      "\n\nAguardo retorno com urgência. Obrigado!"
-    : "Olá, Dr. Flavio! Gostaria de agendar um horário pelo site.\n\n" +
-      (prioridade === "Urgente" ? "*Prioridade:* Urgente (gostaria do horário mais próximo possível)\n" : "*Prioridade:* Rotina\n") +
-      linhaServico + linhaDia + linhaHora +
-      `*Nome:* ${nome}` +
-      (obs ? `\n*Observação:* ${obs}` : "") +
-      "\n\nAguardo a confirmação. Obrigado!";
+      "\n\nObrigado!";
+  } else if (modo === "encaminhar") {
+    const caso = f.caso.value.trim();
+    const okCaso = erroCampo(f.caso, caso.length < 5 ? "Descreva o caso." : "");
+    if (!okNome) return falhou(f.nome);
+    if (!okCaso) return falhou(f.caso);
+    const prioridade = marcado("prioridade") || "Rotina";
+    const cro = f.cro.value.trim(), paciente = f.paciente.value.trim();
+    texto = (prioridade === "Emergência" ? "🚨 *EMERGÊNCIA* 🚨\n" : "") +
+      "Olá, Dr. Flavio! Sou dentista e gostaria de encaminhar um caso.\n\n" +
+      `*Dentista:* ${nome}${cro ? ` (${cro})` : ""}\n` +
+      (paciente ? `*Paciente:* ${paciente}\n` : "") +
+      `*Prioridade:* ${prioridade}\n` +
+      (servicos.length ? `*Procedimentos indicados:* ${listaServicos(false)}\n` : "") +
+      `*Resumo do caso:* ${caso}` +
+      "\n\nPosso enviar exames e radiografias por aqui. Obrigado!";
+  } else {
+    const okServico = emergencia || erroEtapa("etapa-servico", servicos.length ? "" : "Escolha pelo menos um serviço.");
+    const okDia = emergencia || erroEtapa("etapa-dia", dia ? "" : "Escolha um dia.");
+    const okHora = emergencia || erroEtapa("etapa-horario", horario ? "" : dia ? "Escolha um horário." : "Escolha um dia e depois o horário.");
+    if (!(okServico && okDia && okHora && okNome)) {
+      const primeiro = !okServico ? "#etapa-servico input" : !okDia ? "#etapa-dia input:not(:disabled)" : !okHora ? "#etapa-horario input, #etapa-dia input:not(:disabled)" : "#a-nome";
+      return falhou(document.querySelector(primeiro));
+    }
+    const obs = f.obs.value.trim();
+    const prioridade = marcado("prioridade") || "Rotina";
+    const linhaServico = servicos.length > 1
+      ? `*Serviços:* ${listaServicos(true)}\n*Tempo estimado:* ${duracaoServico()}\n`
+      : servicos.length ? `*Serviço:* ${listaServicos(true)}\n` : "";
+    const linhaDia = dia ? `*Dia:* ${fmtDiaLongo.format(deIso(dia))}\n` : "";
+    const linhaHora = horario ? `*Horário:* ${horario}\n` : "";
+    texto = emergencia
+      ? "🚨 *EMERGÊNCIA* 🚨\n" +
+        "Olá, Dr. Flavio! Estou com uma emergência odontológica e preciso de atendimento o quanto antes.\n\n" +
+        linhaServico +
+        (dia || horario ? `${linhaDia}${linhaHora}` : "*Dia e horário:* o primeiro disponível\n") +
+        `*Nome:* ${nome}` +
+        (obs ? `\n*O que aconteceu:* ${obs}` : "") +
+        "\n\nAguardo retorno com urgência. Obrigado!"
+      : "Olá, Dr. Flavio! Gostaria de agendar um horário pelo site.\n\n" +
+        (prioridade === "Urgente" ? "*Prioridade:* Urgente (gostaria do horário mais próximo possível)\n" : "*Prioridade:* Rotina\n") +
+        linhaServico + linhaDia + linhaHora +
+        `*Nome:* ${nome}` +
+        (obs ? `\n*Observação:* ${obs}` : "") +
+        "\n\nAguardo a confirmação. Obrigado!";
+  }
 
   window.open(linkWhatsApp(texto), "_blank", "noopener");
   agendaStatus.className = "resumo__nota ok";
@@ -306,11 +393,12 @@ agendaForm.addEventListener("submit", (e) => {
 
 // Link vindo da página principal: ?servico=Clareamento ou ?prioridade=Emergência
 const params = new URLSearchParams(location.search);
-const servicoUrl = params.get("servico");
-if (servicoUrl) {
-  const radio = [...agendaForm.querySelectorAll('input[name="servico"]')].find((r) => r.value === servicoUrl);
-  if (radio) radio.checked = true;
-}
+params.getAll("servico").forEach((valor) => {
+  const caixa = [...agendaForm.querySelectorAll('input[name="servico"]')].find((r) => r.value === valor);
+  if (caixa) caixa.checked = true;
+});
+const tipoUrl = params.get("tipo");
+defineModo(TEXTOS_MODO[tipoUrl] ? tipoUrl : "agendar");
 const prioridadeUrl = params.get("prioridade");
 if (prioridadeUrl && AJUDA_PRIORIDADE[prioridadeUrl]) definePrioridade(prioridadeUrl, false);
 
@@ -474,7 +562,7 @@ window.addEventListener("DOMContentLoaded", () => {
     ".nota", ".avaliacoes__resumo > .botao", ".avaliacoes__resumo .carrossel-nav", ".avaliacoes__nota",
     ".duvidas details",
     ".local address", ".local__dados > div", ".local__info .botao",
-    ".agendar__cabeca h1", ".agendar-cta__acoes", ".agendar-cta__passos li", ".sobre__acoes", ".contato-rapido p",
+    ".agendar__cabeca h1", ".agendar-cta__acoes", ".agendar-cta__outros", ".agendar-cta__passos li", ".sobre__acoes", ".contato-rapido p",
   ].join(", "));
   revela(".faixa li", { y: 16 }, { start: "top 98%", duration: 0.5 });
   revela(".passos__lista li", { y: 24 }, { stagger: 0.15 });
