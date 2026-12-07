@@ -4,7 +4,8 @@ Site estático (HTML, CSS e JS puros, sem build). Publicado na Vercel a partir d
 
 ## Estrutura
 
-- `index.html`: conteúdo da página
+- `index.html`: página principal (tem um bloco que leva ao agendamento)
+- `agendar.html`: página de agendamento (serviço, calendário, horário, prioridade e envio pelo WhatsApp)
 - `css/style.css`: visual (cores nas variáveis do `:root`)
 - `js/main.js`: WhatsApp, horários do agendamento, carrossel e animações
 - `img/fotos/`: fotos do Dr. Flavio (por enquanto, imagens padrão)
@@ -32,15 +33,20 @@ No resumo, a **Prioridade** tem três opções: Rotina, Urgente (pede o horário
 
 No começo do `js/main.js`, no objeto `CONFIG`, dá para mudar:
 - `whatsapp`: número que recebe os pedidos (DDI + DDD, só dígitos)
-- `horarios`: horários oferecidos por dia da semana (0 = domingo … 6 = sábado)
+- `periodos`: períodos de atendimento por dia da semana (0 = domingo … 6 = sábado), por exemplo `[["08:00", "12:00"], ["13:00", "20:00"]]`
+- `intervaloMin`: de quanto em quanto tempo sai um horário (hoje, 20 minutos). Só aparecem horários em que o serviço escolhido termina antes do fim do período
 - `diasAFrente`: até quantos dias à frente dá para agendar (o calendário bloqueia o resto)
 - `antecedenciaHoras`: folga mínima para horários do mesmo dia
 - `datasFechadas`: feriados e folgas (`AAAA-MM-DD`)
 
-Os serviços ficam no `index.html`, na seção `id="agendar"`; a duração de cada um está no atributo `data-duracao` e no texto ao lado (valores fictícios, confirmar com o Dr. Flavio). Os botões "Agendar" dos cartões de tratamento usam `data-servico`, que precisa ser igual ao `value` do serviço.
+Os serviços ficam no `agendar.html`, na seção `id="agendar"`; a duração de cada um está no atributo `data-duracao` e no texto ao lado (valores fictícios, confirmar com o Dr. Flavio). Os botões "Agendar" dos cartões de tratamento levam para `agendar.html?servico=...` com o serviço já marcado (o nome precisa ser igual ao `value` do serviço). `agendar.html?prioridade=Emergência` abre com a emergência marcada.
 
 O site não sabe quais horários já estão ocupados: ele mostra a grade fixa do `CONFIG`. Para mostrar a disponibilidade real, seria preciso ligar a uma agenda online (Google Agenda, Calendly etc.).
 
 ## Avaliações do Google
 
 A seção `id="avaliacoes"` traz uma cópia de avaliações públicas de 5 estrelas do perfil "Dr. Flávio Meireles | Dentista em Araxá" no Google (nota 5,0 e 215 avaliações em 06/12/2026). Ela não se atualiza sozinha: de tempos em tempos, troque os textos e o total (`data-conta="215"`). Trechos que citavam preço ou criticavam outro profissional foram encurtados com […]. Nomes aparecem só com a inicial do sobrenome.
+
+## Instagram
+
+O perfil `@dtflaviomeireles` aparece na seção Sobre, na Localização, no rodapé das duas páginas e no fim da página de agendamento. Para trocar, procure por `dtflaviomeireles` em `index.html` e `agendar.html`.

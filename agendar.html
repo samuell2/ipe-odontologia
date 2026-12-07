@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agendar consulta | Dr. Flavio Schvartz Meireles, dentista em Araxá</title>
+  <meta name="description" content="Escolha o serviço, o dia e o horário e envie o pedido de consulta com o Dr. Flavio Schvartz Meireles pelo WhatsApp.">
+  <meta property="og:title" content="Agendar consulta | Dr. Flavio Schvartz Meireles">
+  <meta property="og:description" content="Atendimento feito pessoalmente pelo Dr. Flavio, do primeiro exame ao fim do tratamento. Escolha o serviço, o dia e o horário pelo site.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="img/fotos/dr-flavio-og.jpg">
+  <meta name="theme-color" content="#1F3A32">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="pagina-agendar">
+  <a class="skip" href="#agendar">Pular para o agendamento</a>
+
+  <header class="topo" id="topo">
+    <div class="topo__inner">
+      <a href="index.html" class="marca" aria-label="Dr. Flavio Schvartz Meireles, início">
+        <svg class="marca__icone" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><path fill="#C99263" d="M14 9c-4 0-6.5 3-6.5 7.5 0 5.5 2.5 8.5 3.8 14.6.6 3 1.8 4.9 3.7 4.9s2.5-3.7 3.1-6.7c.6-2.4 1.2-3.7 1.9-3.7s1.3 1.3 1.9 3.7c.6 3 1.2 6.7 3.1 6.7s3.1-1.9 3.7-4.9c1.3-6.1 3.8-9.1 3.8-14.6C32.5 12 30 9 26 9c-3 0-4.2 1.8-6 1.8S17 9 14 9Z"/></svg>
+        <span class="marca__texto"><strong>Dr. Flavio Schvartz Meireles</strong><em>Cirurgião-dentista · Araxá</em></span>
+      </a>
+
+      <nav class="menu" id="menu" aria-label="Principal">
+        <a href="index.html#sobre">Sobre</a>
+        <a href="index.html#tecnologia">Tecnologia</a>
+        <a href="index.html#tratamentos">Tratamentos</a>
+        <a href="index.html#avaliacoes">Avaliações</a>
+        <a href="index.html#duvidas">Dúvidas</a>
+        <a href="index.html#localizacao">Localização</a>
+      </nav>
+
+      <a class="botao botao--linha topo__cta" href="index.html">Voltar ao site</a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <!-- FORMULÁRIO: monta a mensagem e abre o WhatsApp -->
+    <section class="secao agendar agendar--pagina" id="agendar">
+      <div class="agendar__cabeca">
+        <p class="rotulo">Agendamento online</p>
+        <h1>Escolha o dia e o horário</h1>
+        <p>Selecione o serviço, o dia e o horário. Montamos a mensagem e você envia pelo WhatsApp do consultório. O horário fica confirmado quando o Dr. Flavio responder.</p>
+      </div>
+
+      <form class="agenda-form" id="agenda-form" novalidate>
+        <div class="agenda-form__passos">
+          <div class="emergencia" id="emergencia">
+            <p class="emergencia__texto"><strong>Com dor, inchaço ou dente quebrado?</strong><span id="emergencia-ajuda">Marque como emergência e o Dr. Flavio prioriza seu atendimento.</span></p>
+            <button type="button" class="botao-emergencia" id="btn-emergencia" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg><span>Emergência</span></button>
+          </div>
+          <fieldset class="etapa" id="etapa-servico">
+            <legend><span class="etapa__num">1</span> Serviço</legend>
+            <div class="servicos" role="presentation">
+              <label class="servico"><input type="radio" name="servico" value="Avaliação (primeira consulta)" data-duracao="50 min"><span class="servico__nome"><b>Avaliação (primeira consulta)</b><small>Exame completo e plano por escrito</small></span><span class="servico__tempo">50 min</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Limpeza e prevenção" data-duracao="40 min"><span class="servico__nome"><b>Limpeza e prevenção</b><small>Tártaro, polimento e flúor</small></span><span class="servico__tempo">40 min</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Clareamento" data-duracao="1h30"><span class="servico__nome"><b>Clareamento</b><small>Sessão de consultório</small></span><span class="servico__tempo">1h30</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Aparelho e alinhadores" data-duracao="50 min"><span class="servico__nome"><b>Aparelho e alinhadores</b><small>Avaliação ou manutenção</small></span><span class="servico__tempo">50 min</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Implantes" data-duracao="1h"><span class="servico__nome"><b>Implantes</b><small>Avaliação com planejamento</small></span><span class="servico__tempo">1h</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Tratamento de canal" data-duracao="1h30"><span class="servico__nome"><b>Tratamento de canal</b><small>Sessão com microscópio</small></span><span class="servico__tempo">1h30</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Restaurações" data-duracao="45 min"><span class="servico__nome"><b>Restaurações</b><small>Resina na cor do dente</small></span><span class="servico__tempo">45 min</span></label>
+              <label class="servico"><input type="radio" name="servico" value="Odontopediatria" data-duracao="30 min"><span class="servico__nome"><b>Consulta para criança</b><small>A partir do primeiro dentinho</small></span><span class="servico__tempo">30 min</span></label>
+            </div>
+            <p class="etapa__erro" aria-live="polite"></p>
+          </fieldset>
+
+          <fieldset class="etapa" id="etapa-dia">
+            <legend><span class="etapa__num">2</span> Dia</legend>
+            <div class="calendario" id="calendario">
+              <div class="calendario__topo">
+                <button type="button" class="calendario__nav" id="cal-ant" aria-label="Mês anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+                <p class="calendario__mes" id="cal-mes" aria-live="polite"></p>
+                <button type="button" class="calendario__nav" id="cal-prox" aria-label="Próximo mês"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+              </div>
+              <div class="calendario__semana" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
+              <div class="calendario__dias" id="dias"><!-- preenchido pelo js/main.js --></div>
+              <p class="calendario__legenda"><span class="ponto ponto--livre"></span> com horários <span class="ponto ponto--fechado"></span> sem atendimento</p>
+            </div>
+            <p class="etapa__erro" aria-live="polite"></p>
+          </fieldset>
+
+          <fieldset class="etapa" id="etapa-horario">
+            <legend><span class="etapa__num">3</span> Horário</legend>
+            <div class="horarios" id="horarios"><p class="horarios__vazio">Escolha um dia para ver os horários.</p></div>
+            <p class="etapa__erro" aria-live="polite"></p>
+          </fieldset>
+        </div>
+
+        <aside class="resumo" aria-label="Resumo do agendamento">
+          <p class="resumo__titulo">Seu pedido</p>
+          <dl class="resumo__lista">
+            <div><dt>Serviço</dt><dd id="r-servico">—</dd></div>
+            <div><dt>Dia</dt><dd id="r-dia">—</dd></div>
+            <div><dt>Horário</dt><dd id="r-horario">—</dd></div>
+            <div class="resumo__prioridade">
+              <dt id="r-prioridade-rotulo">Prioridade</dt>
+              <dd>
+                <div class="prioridades" role="radiogroup" aria-labelledby="r-prioridade-rotulo">
+                  <label class="prio"><input type="radio" name="prioridade" value="Rotina" checked><span>Rotina</span></label>
+                  <label class="prio"><input type="radio" name="prioridade" value="Urgente"><span>Urgente</span></label>
+                  <label class="prio prio--emergencia"><input type="radio" name="prioridade" value="Emergência"><span>Emergência</span></label>
+                </div>
+                <small class="prioridade__ajuda" id="prioridade-ajuda">Consulta marcada normalmente.</small>
+              </dd>
+            </div>
+          </dl>
+          <div class="campo">
+            <label for="a-nome">Seu nome</label>
+            <input id="a-nome" name="nome" type="text" autocomplete="name" required>
+            <span class="campo__erro" aria-live="polite"></span>
+          </div>
+          <div class="campo">
+            <label for="a-obs">Observação <small>(opcional)</small></label>
+            <textarea id="a-obs" name="obs" rows="2" placeholder="Ex.: sinto sensibilidade no dente de baixo"></textarea>
+          </div>
+          <button class="botao botao--zap" type="submit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.2Z"/></svg>
+            <span id="txt-enviar">Enviar pedido pelo WhatsApp</span>
+          </button>
+          <p class="resumo__nota" id="agenda-status" role="status">Os dados vão só na mensagem que você mesmo envia. Nada fica salvo no site.</p>
+        </aside>
+      </form>
+      <noscript><p class="agendar__noscript">Para agendar, chame no WhatsApp: <a href="https://wa.me/5534988598223">(34) 98859-8223</a>.</p></noscript>
+    </section>
+
+
+    <!-- OUTRAS FORMAS DE CONTATO -->
+    <section class="secao contato-rapido">
+      <p>Prefere conversar antes? Chame no <a data-whatsapp href="#">WhatsApp (34) 98859-8223</a> ou veja o dia a dia do consultório no <a href="https://www.instagram.com/dtflaviomeireles/" target="_blank" rel="noopener">Instagram @dtflaviomeireles</a>.</p>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="rodape__inner">
+      <div>
+        <p><strong>Dr. Flavio Schvartz Meireles</strong><br>Cirurgião-dentista · CRO-MG 00.000<br>Responsável técnico</p>
+        <a class="rodape__insta" href="https://www.instagram.com/dtflaviomeireles/" target="_blank" rel="noopener" aria-label="Instagram do Dr. Flavio: @dtflaviomeireles"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg><span>@dtflaviomeireles</span></a>
+      </div>
+      <p id="privacidade" class="rodape__priv">O agendamento pelo site apenas monta uma mensagem de WhatsApp: seus dados não são armazenados aqui e só chegam ao consultório se você enviar a mensagem. Para pedir a exclusão do histórico de conversa, escreva no mesmo WhatsApp.</p>
+      <p class="rodape__demo">Versão de apresentação: fotos, endereço do mapa e número do CRO são provisórios.</p>
+    </div>
+  </footer>
+
+  <a class="zap-flutuante" data-whatsapp href="#" aria-label="Conversar no WhatsApp">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.2Z"/></svg>
+  </a>
+
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/ScrollTrigger.min.js" defer></script>
+  <script src="js/main.js" defer></script>
+</body>
+</html>

@@ -93,7 +93,7 @@ p { margin: 0; }
 .menu { display: flex; gap: clamp(14px, 1.8vw, 26px); margin-left: auto; }
 .menu a { text-decoration: none; font-weight: 500; color: var(--cinza); }
 .menu a:hover { color: var(--verde); }
-.topo__cta { padding: .7em 1.3em; }
+.topo__cta { white-space: nowrap; padding: .7em 1.3em; }
 .menu-toggle { display: none; }
 
 /* ---------- Hero (foto de fundo) ---------- */
@@ -259,7 +259,7 @@ p { margin: 0; }
 .ponto--livre { background: var(--madeira); }
 .ponto--fechado { background: #CFC5B6; margin-left: 10px; }
 
-.horarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; }
+.horarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
 .horarios__vazio { grid-column: 1 / -1; color: var(--cinza); }
 .horarios__grupo { grid-column: 1 / -1; font-size: .85rem; font-weight: 600; color: var(--cinza); margin-top: 4px; }
 .hora { position: relative; cursor: pointer; }
@@ -420,6 +420,53 @@ p { margin: 0; }
 .avaliacoes .swiper-pagination-bullet { background: var(--verde); opacity: .25; width: 10px; height: 10px; transition: width .3s, opacity .3s; }
 .avaliacoes .swiper-pagination-bullet-active { opacity: 1; width: 28px; border-radius: 5px; }
 .avaliacoes__nota { grid-column: 2; font-size: .82rem; color: var(--cinza); margin-top: -8px; }
+
+/* ---------- Chamada para o agendamento (página principal) ---------- */
+.secao.agendar-cta {
+  display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(28px, 5vw, 64px); align-items: center;
+  background: var(--verde); color: var(--papel); border-radius: var(--raio-g);
+  padding: clamp(32px, 5vw, 64px);
+  margin: clamp(72px, 10vw, 128px) auto 0;
+  width: calc(100% - 2 * var(--gutter)); max-width: calc(var(--largura) - 2 * var(--gutter));
+}
+.agendar-cta .rotulo { color: var(--caramelo); }
+.agendar-cta h2 { color: var(--papel); margin-bottom: 16px; }
+.agendar-cta__texto > p:not(.rotulo) { color: rgba(255, 255, 255, .82); max-width: 50ch; }
+.agendar-cta__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 28px; }
+.agendar-cta__emergencia { color: #FFB4A0; font-weight: 600; text-underline-offset: 4px; }
+.agendar-cta__emergencia:hover { color: var(--papel); }
+.agendar-cta__passos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: none; }
+.agendar-cta__passos li {
+  display: flex; gap: 16px; align-items: flex-start; padding: 18px 20px; border-radius: 18px;
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12);
+}
+.agendar-cta__num {
+  flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--caramelo); color: var(--verde); font-weight: 700;
+}
+.agendar-cta__passos strong { display: block; color: var(--papel); }
+.agendar-cta__passos p { color: rgba(255, 255, 255, .72); font-size: .92rem; margin: 2px 0 0; }
+
+/* ---------- Página de agendamento ---------- */
+.secao.agendar--pagina { padding-top: clamp(28px, 4vw, 48px); }
+.agendar__cabeca h1 {
+  font-family: var(--serif); font-weight: 400; color: var(--verde);
+  font-size: clamp(2.2rem, 4.6vw, 3.4rem); line-height: 1.05; margin-bottom: 14px;
+}
+.contato-rapido { padding-top: 0; text-align: center; }
+.contato-rapido p { color: var(--cinza); max-width: 60ch; margin: 0 auto; }
+.contato-rapido a { color: var(--verde); font-weight: 600; text-underline-offset: 3px; }
+
+/* ---------- Instagram ---------- */
+.sobre__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.link-insta { display: inline-flex; align-items: center; gap: 10px; color: var(--verde); font-weight: 500; text-decoration: none; }
+.link-insta svg { width: 26px; height: 26px; color: var(--madeira); transition: rotate .3s ease; }
+.link-insta:hover svg { rotate: -10deg; }
+.link-insta b { font-weight: 700; }
+.link-insta:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.rodape__insta { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; color: inherit; font-weight: 600; text-decoration: none; }
+.rodape__insta svg { width: 20px; height: 20px; }
+.rodape__insta:hover span { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- Faixa ---------- */
 .faixa { background: var(--papel); border-block: 1px solid var(--linha); }
@@ -637,6 +684,7 @@ p { margin: 0; }
   .agenda-form__passos { grid-template-columns: 1fr; }
   .comparar, .local, .sobre, .tecnologia { grid-template-columns: 1fr; }
   .avaliacoes { grid-template-columns: minmax(0, 1fr); }
+  .secao.agendar-cta { grid-template-columns: 1fr; }
   .avaliacoes__resumo { position: static; }
   .avaliacoes__nota { grid-column: 1; }
   .agenda-form { grid-template-columns: 1fr; }

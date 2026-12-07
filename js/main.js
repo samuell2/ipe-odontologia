@@ -8,16 +8,17 @@ const CONFIG = {
   whatsapp: "5534988598223",
   mensagemPadrao: "Olá, Dr. Flavio! Vim pelo site e gostaria de agendar uma consulta.",
 
-  // Horários oferecidos no agendamento, por dia da semana (0 = domingo ... 6 = sábado).
-  // Dia sem lista = consultório fechado.
-  horarios: {
-    1: ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
-    2: ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
-    3: ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
-    4: ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
-    5: ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
-    6: ["08:00", "09:00", "10:00", "11:00", "12:00"],
+  // Períodos de atendimento por dia da semana (0 = domingo ... 6 = sábado). Dia sem períodos = fechado.
+  // Os horários são gerados a cada "intervaloMin" minutos dentro de cada período.
+  periodos: {
+    1: [["08:00", "12:00"], ["13:00", "20:00"]],
+    2: [["08:00", "12:00"], ["13:00", "20:00"]],
+    3: [["08:00", "12:00"], ["13:00", "20:00"]],
+    4: [["08:00", "12:00"], ["13:00", "20:00"]],
+    5: [["08:00", "12:00"], ["13:00", "20:00"]],
+    6: [["08:00", "13:00"]],
   },
+  intervaloMin: 20,         // de quanto em quanto tempo sai um horário
   diasAFrente: 60,          // até quantos dias à frente dá para agendar
   antecedenciaHoras: 2,     // horários de hoje só aparecem com essa folga
   // Feriados e dias sem atendimento (AAAA-MM-DD)
@@ -62,13 +63,16 @@ menu.querySelectorAll("a").forEach((a) =>
 const quadro = document.getElementById("comparar");
 const range = document.getElementById("comparar-range");
 function atualizaComparacao(v) {
-  quadro.style.setProperty("--pos", `${v}%`);
+  if (quadro) quadro.style.setProperty("--pos", `${v}%`);
 }
-range.addEventListener("input", (e) => atualizaComparacao(e.target.value));
-atualizaComparacao(range.value);
+if (quadro && range) {
+  range.addEventListener("input", (e) => atualizaComparacao(e.target.value));
+  atualizaComparacao(range.value);
+}
 
-// ---- Agendamento: serviço, dia e horário viram uma mensagem de WhatsApp ----
+// ---- Agendamento (só na página agendar.html): serviço, dia e horário viram uma mensagem de WhatsApp ----
 const agendaForm = document.getElementById("agenda-form");
+if (agendaForm) {
 const diasEl = document.getElementById("dias");
 const horariosEl = document.getElementById("horarios");
 const agendaStatus = document.getElementById("agenda-status");
@@ -80,16 +84,30 @@ const fmtDiaCurto = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const deIso = (s) => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d); };
 
-function horariosDoDia(data) {
-  const lista = CONFIG.horarios[data.getDay()] || [];
+const paraMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+const paraHora = (min) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+// "1h30" -> 90, "50 min" -> 50, "1h" -> 60
+const duracaoEmMin = (txt) => {
+  const m = /(?:(\d+)\s*h)?\s*(\d+)?/.exec((txt || "").replace("min", "").trim());
+  return m ? Number(m[1] || 0) * 60 + Number(m[2] || 0) : 0;
+};
+
+// Horários do dia: a cada CONFIG.intervaloMin dentro de cada período, só os que deixam
+// o serviço escolhido terminar antes do fim do período, e (hoje) com a antecedência mínima
+function horariosDoDia(data, duracao = 0) {
+  const periodos = CONFIG.periodos[data.getDay()] || [];
   if (CONFIG.datasFechadas.includes(iso(data))) return [];
   const agora = new Date();
-  if (iso(data) !== iso(agora)) return lista;
-  const limite = agora.getTime() + CONFIG.antecedenciaHoras * 3600e3;
-  return lista.filter((h) => {
-    const [hh, mm] = h.split(":").map(Number);
-    return new Date(data.getFullYear(), data.getMonth(), data.getDate(), hh, mm).getTime() >= limite;
+  const ehHoje = iso(data) === iso(agora);
+  const minimo = ehHoje ? agora.getHours() * 60 + agora.getMinutes() + CONFIG.antecedenciaHoras * 60 : -1;
+  const lista = [];
+  periodos.forEach(([ini, fim]) => {
+    const fimMin = paraMin(fim);
+    for (let t = paraMin(ini); t + Math.max(duracao, CONFIG.intervaloMin) <= fimMin; t += CONFIG.intervaloMin) {
+      if (t >= minimo) lista.push(paraHora(t));
+    }
   });
+  return lista;
 }
 
 // Calendário mensal
@@ -129,9 +147,11 @@ calAnt.addEventListener("click", () => { mesVisivel.setMonth(mesVisivel.getMonth
 calProx.addEventListener("click", () => { mesVisivel.setMonth(mesVisivel.getMonth() + 1); montaDias(1); });
 
 function montaHorarios(dataIso) {
-  const lista = horariosDoDia(deIso(dataIso));
+  const anterior = marcado("horario");
+  const duracao = duracaoEmMin(duracaoServico());
+  const lista = horariosDoDia(deIso(dataIso), duracao);
   if (!lista.length) {
-    horariosEl.innerHTML = '<p class="horarios__vazio">Sem horários neste dia. Escolha outro.</p>';
+    horariosEl.innerHTML = '<p class="horarios__vazio">Sem horários neste dia para este serviço. Escolha outro dia.</p>';
     return;
   }
   const grupos = { Manhã: [], Tarde: [], Noite: [] };
@@ -142,7 +162,7 @@ function montaHorarios(dataIso) {
   horariosEl.innerHTML = Object.entries(grupos)
     .filter(([, hs]) => hs.length)
     .map(([nome, hs]) => `<p class="horarios__grupo">${nome}</p>` +
-      hs.map((h) => `<label class="hora"><input type="radio" name="horario" value="${h}"><span>${h.replace(":", "h")}</span></label>`).join(""))
+      hs.map((h) => `<label class="hora"><input type="radio" name="horario" value="${h}"${h === anterior ? " checked" : ""}><span>${h.replace(":", "h")}</span></label>`).join(""))
     .join("");
   if (window.gsap && !reduzMovimento) {
     gsap.from(horariosEl.querySelectorAll(".hora, .horarios__grupo"), { opacity: 0, y: 10, duration: 0.3, stagger: 0.025, ease: "power2.out" });
@@ -224,6 +244,7 @@ btnEmergencia.addEventListener("click", () => definePrioridade(emergencia ? "Rot
 agendaForm.addEventListener("change", (e) => {
   if (e.target.name === "prioridade") { definePrioridade(e.target.value); return; }
   if (e.target.name === "dia") montaHorarios(e.target.value);
+  if (e.target.name === "servico" && marcado("dia")) montaHorarios(marcado("dia"));
   if (e.target.name === "dia" || e.target.name === "servico") erroEtapa("etapa-horario", "");
   if (e.target.name === "servico") erroEtapa("etapa-servico", "");
   if (e.target.name === "dia") erroEtapa("etapa-dia", "");
@@ -283,22 +304,25 @@ agendaForm.addEventListener("submit", (e) => {
   agendaStatus.textContent = "Abrimos o WhatsApp com a mensagem pronta. Toque em enviar para concluir o pedido.";
 });
 
-// Cartões de tratamento: "Agendar" já escolhe o serviço
-document.querySelectorAll("[data-servico]").forEach((a) =>
-  a.addEventListener("click", () => {
-    const radio = agendaForm.querySelector(`input[name="servico"][value="${a.dataset.servico}"]`);
-    if (radio) { radio.checked = true; radio.dispatchEvent(new Event("change", { bubbles: true })); }
-  })
-);
+// Link vindo da página principal: ?servico=Clareamento ou ?prioridade=Emergência
+const params = new URLSearchParams(location.search);
+const servicoUrl = params.get("servico");
+if (servicoUrl) {
+  const radio = [...agendaForm.querySelectorAll('input[name="servico"]')].find((r) => r.value === servicoUrl);
+  if (radio) radio.checked = true;
+}
+const prioridadeUrl = params.get("prioridade");
+if (prioridadeUrl && AJUDA_PRIORIDADE[prioridadeUrl]) definePrioridade(prioridadeUrl, false);
 
 montaDias();
 atualizaResumo();
+} // fim do agendamento
 
-// ---- Lupa: animação que revela a foto da seção Tecnologia ----
+// ---- Lupa: animação que revela a foto da seção Tecnologia (só na página principal) ----
 const tecFoto = document.getElementById("tec-foto");
-const tecImg = tecFoto.querySelector(".tec__img");
+const tecImg = tecFoto?.querySelector(".tec__img");
 const lupa = document.getElementById("lupa");
-const lupaImg = lupa.querySelector(".lupa__img");
+const lupaImg = lupa?.querySelector(".lupa__img");
 const ALVO_LUPA = { x: 0.478, y: 0.335 };   // onde a lente termina antes de abrir a foto (os óculos-lupa)
 const lente = { x: 0.3, y: 0.8, z: 2.2 };
 
@@ -312,13 +336,16 @@ function posicionaLupa() {
   lupaImg.style.transform = `translate(${dentro / 2 - lente.x * W * lente.z}px, ${dentro / 2 - lente.y * H * lente.z}px)`;
 }
 function carregaLupa() { lupaImg.src = tecImg.currentSrc || tecImg.src; posicionaLupa(); }
-if (tecImg.complete && tecImg.naturalWidth) carregaLupa(); else tecImg.addEventListener("load", carregaLupa, { once: true });
-window.addEventListener("resize", posicionaLupa, { passive: true });
+if (tecFoto) {
+  if (tecImg.complete && tecImg.naturalWidth) carregaLupa(); else tecImg.addEventListener("load", carregaLupa, { once: true });
+  window.addEventListener("resize", posicionaLupa, { passive: true });
+}
 
 // ---- Bibliotecas externas (carregadas com defer) ----
 window.addEventListener("DOMContentLoaded", () => {
+  const existe = (s) => document.querySelector(s);   // cada página tem só parte dos blocos
   // Carrossel de tratamentos
-  if (window.Swiper) {
+  if (window.Swiper && existe(".tratamentos__swiper")) {
     new Swiper(".tratamentos__swiper", {
       slidesPerView: 1.12,
       spaceBetween: 16,
@@ -336,7 +363,7 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   // Carrossel de avaliações
-  if (window.Swiper) {
+  if (window.Swiper && existe(".avaliacoes__swiper")) {
     new Swiper(".avaliacoes__swiper", {
       slidesPerView: 1.08,
       spaceBetween: 16,
@@ -372,44 +399,57 @@ window.addEventListener("DOMContentLoaded", () => {
     gsap.set(els, { autoAlpha: 0, ...de });
     const ate = { autoAlpha: 1, duration, stagger, ease, overwrite: true };
     Object.keys(de).forEach((p) => { ate[p] = p === "scale" ? 1 : 0; });
-    ScrollTrigger.batch(els, { start, once: true, onEnter: (lote) => gsap.to(lote.sort(ordemDoc), ate) });
+    ScrollTrigger.batch(els, {
+      start, once: true,
+      onEnter: (lote) => {
+        // Quem já passou da tela (a pessoa pulou para uma seção mais abaixo) vai direto para o lugar;
+        // só o que está visível anima, em sequência. Assim nada "atrasa" nem chega fora de ordem.
+        const naTela = [], passou = [];
+        lote.forEach((el) => (el.getBoundingClientRect().bottom < 0 ? passou : naTela).push(el));
+        if (passou.length) gsap.set(passou, { ...ate, duration: 0, stagger: 0 });
+        if (naTela.length) gsap.to(naTela.sort(ordemDoc), ate);
+      },
+    });
   }
 
-  // ---- Topo: a foto se aproxima, o nome sobe e o "sorriso" se desenha ----
-  const arco = document.querySelector(".sorriso path");
-  const comprimento = arco.getTotalLength();
-  gsap.set(arco, { strokeDasharray: comprimento, strokeDashoffset: comprimento, autoAlpha: 0 });   // escondido: a ponta arredondada apareceria como um ponto
+  if (existe(".hero")) {
+    // ---- Topo: a foto se aproxima, o nome sobe e o "sorriso" se desenha ----
+    const arco = document.querySelector(".sorriso path");
+    const comprimento = arco.getTotalLength();
+    gsap.set(arco, { strokeDasharray: comprimento, strokeDashoffset: comprimento, autoAlpha: 0 });   // escondido: a ponta arredondada apareceria como um ponto
 
-  gsap.timeline({ defaults: { ease: "power3.out" } })
-    .from(".hero__fundo img", { scale: 1.18, autoAlpha: 0, duration: 1.8, ease: "power2.out" }, 0)
-    .from(".hero__sobre", { autoAlpha: 0, y: 14, duration: 0.6 }, 0.3)
-    .from(".hero__titulo .linha > span", { yPercent: 110, duration: 1, stagger: 0.12 }, 0.4)
-    .set(arco, { autoAlpha: 1 }, 0.9)
-    .to(arco, { strokeDashoffset: 0, duration: 1.1, ease: "power2.inOut" }, 0.9)
-    .from(".hero__lead, .hero__acoes, .hero__cro", { autoAlpha: 0, y: 18, duration: 0.7, stagger: 0.1 }, 1.1)
-    .from(".hero__rolar", { autoAlpha: 0, duration: 0.6 }, 1.6);
-  // O topo começa escondido pelo CSS (classe "anima") para não piscar antes da animação
-  gsap.set(".hero__fundo, .hero__conteudo", { visibility: "visible" });
+    gsap.timeline({ defaults: { ease: "power3.out" } })
+      .from(".hero__fundo img", { scale: 1.18, autoAlpha: 0, duration: 1.8, ease: "power2.out" }, 0)
+      .from(".hero__sobre", { autoAlpha: 0, y: 14, duration: 0.6 }, 0.3)
+      .from(".hero__titulo .linha > span", { yPercent: 110, duration: 1, stagger: 0.12 }, 0.4)
+      .set(arco, { autoAlpha: 1 }, 0.9)
+      .to(arco, { strokeDashoffset: 0, duration: 1.1, ease: "power2.inOut" }, 0.9)
+      .from(".hero__lead, .hero__acoes, .hero__cro", { autoAlpha: 0, y: 18, duration: 0.7, stagger: 0.1 }, 1.1)
+      .from(".hero__rolar", { autoAlpha: 0, duration: 0.6 }, 1.6);
+    // O topo começa escondido pelo CSS (classe "anima") para não piscar antes da animação
+    gsap.set(".hero__fundo, .hero__conteudo", { visibility: "visible" });
 
-  // Parallax do topo: a foto (img) e o bloco de texto (contêiner) — elementos diferentes dos animados acima
-  gsap.to(".hero__fundo", {
-    yPercent: 10, ease: "none",
-    scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true },
-  });
-  gsap.to(".hero__conteudo", {
-    y: -60, autoAlpha: 0.2, ease: "none",
-    scrollTrigger: { trigger: ".hero", start: "center top+=30%", end: "bottom top", scrub: true },
-  });
+    // Parallax do topo: a foto (img) e o bloco de texto (contêiner) — elementos diferentes dos animados acima
+    gsap.to(".hero__fundo", {
+      yPercent: 10, ease: "none",
+      scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true },
+    });
+    gsap.to(".hero__conteudo", {
+      y: -60, autoAlpha: 0.2, ease: "none",
+      scrollTrigger: { trigger: ".hero", start: "center top+=30%", end: "bottom top", scrub: true },
+    });
+  }
 
   // ---- Textos de todas as seções (rótulos, títulos, parágrafos, listas) ----
   revela([
     ".rotulo", ".secao h2", ".secao__cabeca p", ".agendar__cabeca > p:last-child",
-    ".sobre__texto > p", ".sobre__dados > div", ".sobre__texto .botao",
+    ".sobre__texto > p", ".sobre__dados > div",
     ".tec__texto > p", ".tec__lista li",
     ".comparar__texto p",
     ".nota", ".avaliacoes__resumo > .botao", ".avaliacoes__resumo .carrossel-nav", ".avaliacoes__nota",
     ".duvidas details",
     ".local address", ".local__dados > div", ".local__info .botao",
+    ".agendar__cabeca h1", ".agendar-cta__acoes", ".agendar-cta__passos li", ".sobre__acoes", ".contato-rapido p",
   ].join(", "));
   revela(".faixa li", { y: 16 }, { start: "top 98%", duration: 0.5 });
   revela(".passos__lista li", { y: 24 }, { stagger: 0.15 });
@@ -423,86 +463,103 @@ window.addEventListener("DOMContentLoaded", () => {
 
   // ---- Agendamento ----
   revela(".agenda-form__passos, .resumo", { y: 40 }, { duration: 0.8, stagger: 0.15 });
-  // A lista de serviços rola por dentro: revela todos de uma vez, a partir da própria lista
-  gsap.set(".servico", { autoAlpha: 0, x: -24 });
-  ScrollTrigger.create({
-    trigger: ".servicos", start: "top 90%", once: true,
-    onEnter: () => gsap.to(".servico", { autoAlpha: 1, x: 0, duration: 0.45, stagger: 0.05, ease: "power2.out", overwrite: true }),
-  });
-  revela(".calendario__dias > *", { scale: 0.6 }, { duration: 0.35, stagger: 0.012, ease: "back.out(2)" });
+  if (existe(".servicos")) {
+    // A lista de serviços rola por dentro: revela todos de uma vez, a partir da própria lista
+    gsap.set(".servico", { autoAlpha: 0, x: -24 });
+    ScrollTrigger.create({
+      trigger: ".servicos", start: "top 90%", once: true,
+      onEnter: () => gsap.to(".servico", { autoAlpha: 1, x: 0, duration: 0.45, stagger: 0.05, ease: "power2.out", overwrite: true }),
+    });
+    // O calendário aparece inteiro (revelar linha por linha deixava metade dele escondida)
+  if (existe(".calendario")) {
+    gsap.set(".calendario__dias > *", { autoAlpha: 0, scale: 0.6 });
+    ScrollTrigger.create({
+      trigger: ".calendario", start: "top 92%", once: true,
+      onEnter: () => gsap.to(".calendario__dias > *", { autoAlpha: 1, scale: 1, duration: 0.35, stagger: 0.012, ease: "back.out(2)", overwrite: true }),
+    });
+  }
+  }
 
-  // ---- Avaliações: números contam e estrelas acendem (estado inicial aplicado já) ----
-  const contadores = gsap.utils.toArray("[data-conta]");
-  contadores.forEach((el) => { el.textContent = Number(el.dataset.casas || 0) ? "0,0" : "0"; });
-  gsap.set(".nota__estrelas svg", { scale: 0, rotation: -90 });
-  gsap.set(".avaliacao__estrelas svg", { scale: 0 });
-  ScrollTrigger.create({
-    trigger: ".nota",
-    start: "top 90%",
-    once: true,
-    onEnter: () => {
-      contadores.forEach((el) => {
-        const alvo = Number(el.dataset.conta), casas = Number(el.dataset.casas || 0);
-        const n = { v: 0 };
-        gsap.to(n, { v: alvo, duration: 1.4, ease: "power2.out", onUpdate: () => { el.textContent = n.v.toFixed(casas).replace(".", ","); } });
-      });
-      gsap.to(".nota__estrelas svg", { scale: 1, rotation: 0, duration: 0.5, stagger: 0.12, ease: "back.out(2.5)", delay: 0.2 });
-    },
-  });
-  ScrollTrigger.create({
-    trigger: ".avaliacoes__swiper",
-    start: "top 88%",
-    once: true,
-    onEnter: () => gsap.to(".avaliacao__estrelas svg", { scale: 1, duration: 0.35, stagger: 0.03, ease: "back.out(3)", delay: 0.4 }),
-  });
+  if (existe(".nota")) {
+    // ---- Avaliações: números contam e estrelas acendem (estado inicial aplicado já) ----
+    const contadores = gsap.utils.toArray("[data-conta]");
+    contadores.forEach((el) => { el.textContent = Number(el.dataset.casas || 0) ? "0,0" : "0"; });
+    gsap.set(".nota__estrelas svg", { scale: 0, rotation: -90 });
+    gsap.set(".avaliacao__estrelas svg", { scale: 0 });
+    ScrollTrigger.create({
+      trigger: ".nota",
+      start: "top 90%",
+      once: true,
+      onEnter: () => {
+        contadores.forEach((el) => {
+          const alvo = Number(el.dataset.conta), casas = Number(el.dataset.casas || 0);
+          const n = { v: 0 };
+          gsap.to(n, { v: alvo, duration: 1.4, ease: "power2.out", onUpdate: () => { el.textContent = n.v.toFixed(casas).replace(".", ","); } });
+        });
+        gsap.to(".nota__estrelas svg", { scale: 1, rotation: 0, duration: 0.5, stagger: 0.12, ease: "back.out(2.5)", delay: 0.2 });
+      },
+    });
+    ScrollTrigger.create({
+      trigger: ".avaliacoes__swiper",
+      start: "top 88%",
+      once: true,
+      onEnter: () => gsap.to(".avaliacao__estrelas svg", { scale: 1, duration: 0.35, stagger: 0.03, ease: "back.out(3)", delay: 0.4 }),
+    });
+  }
 
-  // ---- Lupa: a lente percorre a foto como um holofote, para nos óculos e a imagem se abre a partir dali ----
-  const raioFoco = () => (lupa.offsetWidth / tecFoto.clientWidth) * 50 + 6;
-  const recorte = (r) => `circle(${r}% at ${lente.x * 100}% ${lente.y * 100}%)`;
-  gsap.set(tecImg, { clipPath: "circle(0% at 30% 80%)" });
-  gsap.set(lupa, { scale: 0, autoAlpha: 0 });
-  ScrollTrigger.create({
-    trigger: tecFoto,
-    start: "top 65%",
-    once: true,
-    onEnter: () => {
-      const foco = { r: 0 };
-      const atualiza = () => { posicionaLupa(); gsap.set(tecImg, { clipPath: recorte(foco.r) }); };
-      posicionaLupa();
-      gsap.timeline({ onUpdate: atualiza, onComplete: () => gsap.set(tecImg, { clearProps: "clipPath" }) })
-        .to(lupa, { autoAlpha: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, 0)
-        .to(foco, { r: raioFoco(), duration: 0.5, ease: "power2.out" }, 0)
-        .to(lente, { x: 0.72, y: 0.8, duration: 0.8, ease: "sine.inOut" }, 0.35)
-        .to(lente, { x: 0.22, y: 0.42, duration: 0.85, ease: "sine.inOut" })
-        .to(lente, { x: ALVO_LUPA.x, y: ALVO_LUPA.y, duration: 0.7, ease: "power3.out" })
-        .fromTo(lupaImg, { filter: "blur(3px)" }, { filter: "blur(0px)", duration: 0.5 }, "-=0.3")
-        .fromTo(".lupa__mira", { rotation: -120 }, { rotation: 0, duration: 0.6, ease: "power3.out" }, "<")
-        .to(foco, { r: 150, duration: 1.1, ease: "power2.inOut" }, "+=0.15")
-        .to(lupa, { scale: 1.6, autoAlpha: 0, duration: 0.6, ease: "power2.in" }, "<");
-    },
-  });
+  if (tecFoto) {
+    // ---- Lupa: a lente percorre a foto como um holofote, para nos óculos e a imagem se abre a partir dali ----
+    const raioFoco = () => (lupa.offsetWidth / tecFoto.clientWidth) * 50 + 6;
+    const recorte = (r) => `circle(${r}% at ${lente.x * 100}% ${lente.y * 100}%)`;
+    gsap.set(tecImg, { clipPath: "circle(0% at 30% 80%)" });
+    gsap.set(lupa, { scale: 0, autoAlpha: 0 });
+    ScrollTrigger.create({
+      trigger: tecFoto,
+      start: "top 65%",
+      once: true,
+      onEnter: () => {
+        const foco = { r: 0 };
+        const atualiza = () => { posicionaLupa(); gsap.set(tecImg, { clipPath: recorte(foco.r) }); };
+        posicionaLupa();
+        gsap.timeline({ onUpdate: atualiza, onComplete: () => gsap.set(tecImg, { clearProps: "clipPath" }) })
+          .to(lupa, { autoAlpha: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)" }, 0)
+          .to(foco, { r: raioFoco(), duration: 0.5, ease: "power2.out" }, 0)
+          .to(lente, { x: 0.72, y: 0.8, duration: 0.8, ease: "sine.inOut" }, 0.35)
+          .to(lente, { x: 0.22, y: 0.42, duration: 0.85, ease: "sine.inOut" })
+          .to(lente, { x: ALVO_LUPA.x, y: ALVO_LUPA.y, duration: 0.7, ease: "power3.out" })
+          .fromTo(lupaImg, { filter: "blur(3px)" }, { filter: "blur(0px)", duration: 0.5 }, "-=0.3")
+          .fromTo(".lupa__mira", { rotation: -120 }, { rotation: 0, duration: 0.6, ease: "power3.out" }, "<")
+          .to(foco, { r: 150, duration: 1.1, ease: "power2.inOut" }, "+=0.15")
+          .to(lupa, { scale: 1.6, autoAlpha: 0, duration: 0.6, ease: "power2.in" }, "<");
+      },
+    });
+  }
 
-  // ---- Mapa se abre de cima para baixo ----
-  gsap.from(".mapa", {
-    scrollTrigger: { trigger: ".mapa", start: "top 88%", once: true },
-    clipPath: "inset(0 0 100% 0 round 28px)", duration: 1.1, ease: "power3.inOut",
-  });
+  if (existe(".mapa")) {
+    // ---- Mapa se abre de cima para baixo ----
+    gsap.from(".mapa", {
+      scrollTrigger: { trigger: ".mapa", start: "top 88%", once: true },
+      clipPath: "inset(0 0 100% 0 round 28px)", duration: 1.1, ease: "power3.inOut",
+    });
+  }
 
   // Recalcula as posições quando fontes e imagens terminam de carregar (mudam a altura da página)
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
   window.addEventListener("load", () => ScrollTrigger.refresh());
 
-  // A barra do antes/depois faz uma "demonstração" quando aparece
-  ScrollTrigger.create({
-    trigger: "#comparar",
-    start: "top 70%",
-    once: true,
-    onEnter: () => {
-      const estado = { v: 50 };
-      gsap.timeline()
-        .to(estado, { v: 22, duration: 0.7, ease: "power2.inOut", onUpdate: () => atualizaComparacao(estado.v) })
-        .to(estado, { v: 78, duration: 1, ease: "power2.inOut", onUpdate: () => atualizaComparacao(estado.v) })
-        .to(estado, { v: 50, duration: 0.7, ease: "power2.inOut", onUpdate: () => { atualizaComparacao(estado.v); range.value = estado.v; } });
-    },
-  });
+  if (quadro) {
+    // A barra do antes/depois faz uma "demonstração" quando aparece
+    ScrollTrigger.create({
+      trigger: "#comparar",
+      start: "top 70%",
+      once: true,
+      onEnter: () => {
+        const estado = { v: 50 };
+        gsap.timeline()
+          .to(estado, { v: 22, duration: 0.7, ease: "power2.inOut", onUpdate: () => atualizaComparacao(estado.v) })
+          .to(estado, { v: 78, duration: 1, ease: "power2.inOut", onUpdate: () => atualizaComparacao(estado.v) })
+          .to(estado, { v: 50, duration: 0.7, ease: "power2.inOut", onUpdate: () => { atualizaComparacao(estado.v); range.value = estado.v; } });
+      },
+    });
+  }
 });
