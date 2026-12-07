@@ -413,19 +413,44 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   if (existe(".hero")) {
-    // ---- Topo: a foto se aproxima, o nome sobe e o "sorriso" se desenha ----
-    const arco = document.querySelector(".sorriso path");
-    const comprimento = arco.getTotalLength();
-    gsap.set(arco, { strokeDasharray: comprimento, strokeDashoffset: comprimento, autoAlpha: 0 });   // escondido: a ponta arredondada apareceria como um ponto
+    // ---- Topo: a foto se aproxima e a logo é "desenhada" traço a traço ----
+    // Cada traço começa escondido (tracejado do tamanho do traço) e o tracejado corre até revelar a linha.
+    // A ponta arredondada apareceria como um ponto antes de começar, por isso cada traço também fica invisível até a vez dele.
+    const preparaTraco = (el) => {
+      const comp = el.getTotalLength();
+      gsap.set(el, { strokeDasharray: comp + 1, strokeDashoffset: comp + 1, autoAlpha: 0 });
+      return el;
+    };
+    const desenha = (tl, els, duracao, inicio, intervalo = 0) => {
+      els.forEach((el, n) => {
+        const t = inicio + n * intervalo;
+        tl.set(el, { autoAlpha: 1 }, t).to(el, { strokeDashoffset: 0, duration: duracao, ease: "power1.inOut" }, t);
+      });
+    };
+    const dente = gsap.utils.toArray(".logo__dente .logo__traco").map(preparaTraco);
+    const letras = gsap.utils.toArray(".logo__nome .logo__letra").map(preparaTraco);
+    const sobrenome = gsap.utils.toArray(".logo__sobrenome .logo__letra").map(preparaTraco);
+    gsap.set(".logo__ponto", { scale: 0, transformOrigin: "50% 50%" });
 
-    gsap.timeline({ defaults: { ease: "power3.out" } })
+    const abertura = gsap.timeline({ defaults: { ease: "power3.out" } })
       .from(".hero__fundo img", { scale: 1.18, autoAlpha: 0, duration: 1.8, ease: "power2.out" }, 0)
-      .from(".hero__sobre", { autoAlpha: 0, y: 14, duration: 0.6 }, 0.3)
-      .from(".hero__titulo .linha > span", { yPercent: 110, duration: 1, stagger: 0.12 }, 0.4)
-      .set(arco, { autoAlpha: 1 }, 0.9)
-      .to(arco, { strokeDashoffset: 0, duration: 1.1, ease: "power2.inOut" }, 0.9)
-      .from(".hero__lead, .hero__acoes, .hero__cro", { autoAlpha: 0, y: 18, duration: 0.7, stagger: 0.1 }, 1.1)
-      .from(".hero__rolar", { autoAlpha: 0, duration: 0.6 }, 1.6);
+      .from(".hero__sobre", { autoAlpha: 0, y: 14, duration: 0.6 }, 0.2);
+    // 1) o dente: coroa, cúspide, raízes e o risquinho de brilho
+    desenha(abertura, dente.slice(0, 1), 1.1, 0.4);
+    desenha(abertura, dente.slice(1, 2), 0.7, 1.15);
+    desenha(abertura, dente.slice(2, 3), 1.2, 1.5);
+    desenha(abertura, dente.slice(3), 0.3, 2.4);
+    // 2) o nome, letra por letra, como escrito à mão
+    desenha(abertura, letras, 0.42, 1.2, 0.075);
+    abertura.to(".logo__ponto", { scale: 1, duration: 0.25, ease: "back.out(3)" }, 1.2 + 2 * 0.075 + 0.3);
+    // 3) o sobrenome, mais rápido
+    desenha(abertura, sobrenome, 0.3, 2.5, 0.06);
+    // 4) brilho que atravessa a logo quando termina
+    abertura.fromTo(".logo", { filter: "drop-shadow(0 0 0 rgba(241,226,201,0))" },
+      { filter: "drop-shadow(0 0 14px rgba(241,226,201,.45))", duration: 0.5, yoyo: true, repeat: 1, ease: "sine.inOut" }, 3.2)
+      .set(".logo", { clearProps: "filter" })
+      .from(".hero__lead, .hero__acoes, .hero__cro", { autoAlpha: 0, y: 18, duration: 0.7, stagger: 0.1 }, 2.6)
+      .from(".hero__rolar", { autoAlpha: 0, duration: 0.6 }, 3.2);
     // O topo começa escondido pelo CSS (classe "anima") para não piscar antes da animação
     gsap.set(".hero__fundo, .hero__conteudo", { visibility: "visible" });
 

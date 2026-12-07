@@ -10,6 +10,10 @@ Site estático (HTML, CSS e JS puros, sem build). Publicado na Vercel a partir d
 - `js/main.js`: WhatsApp, horários do agendamento, carrossel e animações
 - `img/fotos/`: fotos do Dr. Flavio (por enquanto, imagens padrão)
 
+## Logo
+
+A logo foi redesenhada em vetor (`img/logo-dr-flavio.svg`) e aparece no topo da página principal, embutida no `index.html` para ser "desenhada" traço a traço na abertura (bloco "Topo" do `js/main.js`). O dente e cada letra são traços de caneta; as cores ficam no degradê `logo-ouro`.
+
 ## O que ainda falta preencher
 
 1. **Fotos do Dr. Flavio**: a foto do topo (fundo inteiro) já é a real: `img/fotos/dr-flavio-1600.webp`/`.jpg` e `dr-flavio-900.webp`/`.jpg` (versão leve para celular), mais `dr-flavio-og.jpg` (prévia ao compartilhar o link). A foto da seção "Tecnologia com propósito" também é real: `dr-flavio-lupa-1600`/`-900` (`.webp` e `.jpg`). Ela aparece com uma animação de lente de aumento; se trocar essa foto, ajuste `ALVO_LUPA` no `js/main.js` para o ponto onde a lente termina antes de abrir a imagem (fração da largura e da altura). As demais ainda são imagens padrão: substitua os arquivos e troque a extensão no `index.html` (procure por `TROCAR`).
