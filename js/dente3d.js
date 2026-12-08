@@ -1,8 +1,11 @@
 /* =========================================================
-   Dente 3D (Three.js) que gira conforme a rolagem (ScrollTrigger).
-   - O modelo é um molar gerado em código (img/dente.glb, ~330 KB) e só é baixado quando a seção se aproxima.
-   - Sem WebGL, com movimento reduzido ou se algo falhar, fica a imagem fixa (img/dente-3d.webp).
-   - Só desenha quando algo muda (rolagem ou tamanho): nada roda em segundo plano.
+   Dente 3D (Three.js) guiado pela rolagem (ScrollTrigger).
+   - Modelo: molar gerado em código (img/dente.glb; fontes/gera-dente-3d.py), com sombra dos sulcos
+     e cor de esmalte/raiz já gravadas em cada vértice. Só é baixado quando a seção se aproxima.
+   - A rolagem escolhe um ponto num caminho de 6 poses (frente, vista de cima, lado, raízes por baixo,
+     três quartos e frente de novo). O dente persegue esse ponto com amortecimento e "flutua" de leve,
+     por isso o movimento continua macio mesmo com a rolagem aos trancos.
+   - Só desenha enquanto a seção está na tela. Sem WebGL ou com movimento reduzido: imagem fixa.
    ========================================================= */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -12,6 +15,36 @@ const secao = document.querySelector(".dente3d");
 const palco = secao?.querySelector(".dente3d__palco");
 const canvas = secao?.querySelector(".dente3d__canvas");
 const reduz = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Caminho de poses (giro, inclinação e rolamento em radianos; zoom; deslocamento x/y no palco)
+const POSES = [
+  { giro: -0.50, inclina: 0.20, rola: -0.08, zoom: 1.00, x: 0.00, y: 0.00 },  // de frente, levemente de cima
+  { giro: 0.55, inclina: 1.12, rola: 0.10, zoom: 1.22, x: 0.05, y: -0.18 },   // vista de cima: cúspides e sulcos
+  { giro: 1.75, inclina: 0.18, rola: 0.16, zoom: 1.04, x: -0.08, y: 0.02 },   // de lado
+  { giro: 3.05, inclina: -0.62, rola: -0.10, zoom: 1.10, x: 0.00, y: 0.20 },  // por baixo: as raízes e a furca
+  { giro: 4.35, inclina: 0.55, rola: -0.18, zoom: 1.06, x: 0.08, y: -0.05 },  // três quartos, por trás
+  { giro: 5.78, inclina: 0.22, rola: -0.06, zoom: 1.02, x: 0.00, y: 0.00 },   // volta completa, de frente
+];
+const CHAVES = Object.keys(POSES[0]);
+
+// Interpolação Catmull-Rom entre as poses: curva contínua, sem "quinas" na passagem de uma pose para outra
+function poseEm(p) {
+  const n = POSES.length - 1;
+  const t = Math.min(Math.max(p, 0), 1) * n;
+  const i = Math.min(Math.floor(t), n - 1);
+  const u = t - i, u2 = u * u, u3 = u2 * u;
+  const p0 = POSES[Math.max(i - 1, 0)], p1 = POSES[i], p2 = POSES[i + 1], p3 = POSES[Math.min(i + 2, n)];
+  const saida = {};
+  for (const k of CHAVES) {
+    saida[k] = 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2
+      + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u3);
+  }
+  return saida;
+}
+
+// Progresso da rolagem (0 a 1): escrito pela coreografia e lido pelo 3D
+const estado = { p: 0 };
+let acorda = () => {};   // vira "volte a desenhar" quando o 3D estiver pronto
 
 function temWebGL() {
   try {
@@ -25,10 +58,6 @@ const domPronto = new Promise((ok) => {
   if (document.readyState === "complete") ok();
   else window.addEventListener("DOMContentLoaded", () => setTimeout(ok, 0), { once: true });
 });
-
-// Estado animado pela rolagem (o 3D lê daqui quando estiver pronto)
-const estado = { giro: -0.55, inclina: 0.22, zoom: 1, sobe: 0 };
-let desenha = () => {};   // vira o desenho do Three.js quando o modelo carregar
 
 if (secao && !reduz) {
   domPronto.then(() => {
@@ -50,72 +79,105 @@ async function inicia() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.98;
+  renderer.toneMappingExposure = 1.0;
 
   const cena = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  cena.environmentIntensity = 0.8;
   pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  camera.position.set(0, 0, 4.7);
+  camera.position.set(0, 0, 5.6);
 
-  // Luz quente principal (tom da madeira) e contraluz fria para destacar o contorno
-  const principal = new THREE.DirectionalLight(0xffe3c8, 2.2);
+  // Luz quente principal (tom da madeira), contraluz verde-clara no contorno e preenchimento suave por baixo
+  const principal = new THREE.DirectionalLight(0xffe6cf, 2.6);
   principal.position.set(3, 4, 4);
-  const contraluz = new THREE.DirectionalLight(0xcfe6dc, 1.6);
-  contraluz.position.set(-4, 1.5, -3);
-  cena.add(principal, contraluz, new THREE.AmbientLight(0xffffff, 0.25));
+  const contraluz = new THREE.DirectionalLight(0xbfe3d4, 2.2);
+  contraluz.position.set(-4, 2, -3);
+  const baixo = new THREE.DirectionalLight(0xffffff, 0.5);
+  baixo.position.set(-2, -3, 3);
+  cena.add(principal, contraluz, baixo);
 
-  // ---- Modelo ----
+  // ---- Dente ----
   const gltf = await new GLTFLoader().loadAsync(new URL("../img/dente.glb", import.meta.url).href);
   const esmalte = new THREE.MeshPhysicalMaterial({
-    color: 0xf1e9dc, roughness: 0.3, metalness: 0,
-    clearcoat: 0.7, clearcoatRoughness: 0.22,
-    sheen: 0.4, sheenColor: new THREE.Color(0xf1e2c9), sheenRoughness: 0.5,
+    vertexColors: true, color: 0xffffff, roughness: 0.32, metalness: 0, ior: 1.6, specularIntensity: 0.7,
+    clearcoat: 0.6, clearcoatRoughness: 0.2,
+    sheen: 0.5, sheenColor: new THREE.Color(0xf6e7cf), sheenRoughness: 0.45,
   });
   const dente = gltf.scene;
   dente.traverse((o) => { if (o.isMesh) o.material = esmalte; });
 
-  // Pivô: inclinação (x) separada do giro (y), para o giro ser sempre em torno do eixo do dente
+  // ---- Anéis champanhe (o dourado da logo) orbitando o dente ----
+  const ouro = new THREE.MeshPhysicalMaterial({ color: 0xdcc39f, metalness: 1, roughness: 0.28, clearcoat: 0.4 });
+  const aneis = new THREE.Group();
+  const anel1 = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.009, 12, 220), ouro);
+  const anel2 = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.005, 10, 220), ouro);
+  anel1.rotation.set(1.25, 0.15, 0);
+  anel2.rotation.set(1.05, -0.35, 0.4);
+  aneis.add(anel1, anel2);
+
+  // Pivôs: inclinação e rolamento por fora; giro em torno do eixo do próprio dente por dentro
   const inclina = new THREE.Group();
   const gira = new THREE.Group();
   gira.add(dente);
   inclina.add(gira);
-  cena.add(inclina);
+  cena.add(inclina, aneis);
 
-  function aplica() {
-    gira.rotation.y = estado.giro;
-    inclina.rotation.x = estado.inclina;
-    inclina.rotation.z = -0.08;
-    inclina.scale.setScalar(estado.zoom);
-    inclina.position.y = estado.sobe;
+  // ---- Movimento: persegue a pose da rolagem com amortecimento + flutuação ----
+  const atual = poseEm(estado.p);
+  let tempo = 0;
+  function aplica(dt) {
+    const alvo = poseEm(estado.p);
+    const k = 1 - Math.exp(-dt * 4.5);   // fração do caminho por quadro (independe da taxa de quadros)
+    for (const c of CHAVES) atual[c] += (alvo[c] - atual[c]) * k;
+    tempo += dt;
+    const flutua = Math.sin(tempo * 1.1) * 0.045;
+    gira.rotation.y = atual.giro + Math.sin(tempo * 0.6) * 0.06;
+    inclina.rotation.set(atual.inclina + Math.sin(tempo * 0.8) * 0.03, 0, atual.rola);
+    inclina.scale.setScalar(atual.zoom);
+    inclina.position.set(atual.x, atual.y + flutua, 0);
+    aneis.rotation.set(Math.sin(tempo * 0.35) * 0.12, tempo * 0.18 + atual.giro * 0.35, 0);
+    aneis.position.y = flutua * 0.6;
+    aneis.scale.setScalar(0.94 + atual.zoom * 0.06);
   }
 
-  // ---- Tamanho e desenho sob demanda ----
-  let pedido = 0;
-  desenha = () => {
-    if (pedido) return;
-    pedido = requestAnimationFrame(() => { pedido = 0; aplica(); renderer.render(cena, camera); });
+  // ---- Laço de desenho: só roda com a seção visível ----
+  let ativo = false, ultimo = 0, quadro = 0;
+  function loop(agora) {
+    const dt = Math.min((agora - ultimo) / 1000 || 0.016, 0.05);
+    ultimo = agora;
+    aplica(dt);
+    renderer.render(cena, camera);
+    quadro = ativo ? requestAnimationFrame(loop) : 0;
+  }
+  acorda = () => {
+    if (!ativo || quadro) return;
+    ultimo = performance.now();
+    quadro = requestAnimationFrame(loop);
   };
+  // Observa a visibilidade real (enquanto presa, a seção continua na tela; um gatilho de rolagem não percebe isso)
+  new IntersectionObserver(([e]) => { ativo = e.isIntersecting; if (ativo) acorda(); }).observe(palco);
+  ativo = ScrollTrigger.isInViewport(palco);
+
+  // ---- Tamanho ----
   function ajusta() {
     const w = palco.clientWidth, h = palco.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    desenha();
+    renderer.render(cena, camera);
   }
   new ResizeObserver(ajusta).observe(palco);
   ajusta();
 
-  // Mostra o canvas só depois do primeiro desenho (a imagem fixa fica até lá)
-  aplica();
+  // Primeiro quadro já na pose certa; só então troca a imagem fixa pelo canvas
+  aplica(10);
   renderer.render(cena, camera);
   secao.classList.add("dente3d--3d");
-
-  window.addEventListener("resize", () => desenha(), { passive: true });
-  desenha();
+  acorda();
 }
 
 // ---- Coreografia da rolagem (funciona com o 3D ou com a imagem fixa) ----
@@ -124,35 +186,33 @@ function coreografia() {
   const barras = gsap.utils.toArray(".dente3d__progresso b");
   const mm = gsap.matchMedia();
 
-  // Computador: a seção fica parada; o dente dá uma volta e as três etapas se revezam
+  // Computador: a seção fica parada; o dente percorre as poses e as três etapas se revezam
   mm.add("(min-width: 961px)", () => {
     secao.classList.add("dente3d--fixo");
     gsap.set(etapas.slice(1), { autoAlpha: 0, y: 24 });
-    const tl = gsap.timeline({
+    gsap.timeline({
       defaults: { ease: "none" },
-      onUpdate: () => desenha(),
-      scrollTrigger: { trigger: secao, start: "top top", end: () => "+=" + Math.round(window.innerHeight * 2.2), pin: true, scrub: 0.8, invalidateOnRefresh: true },
-    });
-    // 1) "Olhar de perto": inclina para mostrar as cúspides e aproxima
-    tl.to(estado, { giro: 1.0, inclina: 0.62, zoom: 1.12, sobe: -0.12, duration: 1, ease: "sine.inOut" }, 0)
+      onUpdate: () => acorda(),
+      scrollTrigger: {
+        trigger: secao, start: "top top", end: () => "+=" + Math.round(window.innerHeight * 2.4),
+        pin: true, scrub: 0.6, invalidateOnRefresh: true,
+      },
+    })
+      .to(estado, { p: 1, duration: 3 }, 0)
       .to(barras[0], { scaleX: 1, duration: 1 }, 0)
-    // 2) "Planejar antes de tratar": volta de lado, mostrando as raízes
       .to(etapas[0], { autoAlpha: 0, y: -24, duration: 0.25 }, 0.9)
       .to(etapas[1], { autoAlpha: 1, y: 0, duration: 0.25 }, 1.05)
-      .to(estado, { giro: 3.1, inclina: -0.05, zoom: 1, sobe: 0, duration: 1, ease: "sine.inOut" }, 1)
       .to(barras[1], { scaleX: 1, duration: 1 }, 1)
-    // 3) "Preservar o que é seu": completa a volta e para de frente
       .to(etapas[1], { autoAlpha: 0, y: -24, duration: 0.25 }, 1.9)
       .to(etapas[2], { autoAlpha: 1, y: 0, duration: 0.25 }, 2.05)
-      .to(estado, { giro: 5.73, inclina: 0.18, zoom: 1.04, duration: 1, ease: "sine.inOut" }, 2)
       .to(barras[2], { scaleX: 1, duration: 1 }, 2);
     return () => { secao.classList.remove("dente3d--fixo"); };
   });
 
-  // Celular e tablet: sem prender a tela; o dente gira enquanto a seção passa e as etapas aparecem em lista
+  // Celular e tablet: sem prender a tela; o dente percorre as poses enquanto a seção passa e as etapas aparecem em lista
   mm.add("(max-width: 960px)", () => {
     gsap.to(estado, {
-      giro: 3.6, inclina: 0.45, ease: "none", onUpdate: () => desenha(),
+      p: 1, ease: "none", onUpdate: () => acorda(),
       scrollTrigger: { trigger: secao, start: "top bottom", end: "bottom top", scrub: 0.6 },
     });
     gsap.set(etapas, { autoAlpha: 0, y: 24 });

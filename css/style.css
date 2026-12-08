@@ -719,7 +719,6 @@ p { margin: 0; }
 }
 
 /* ---------- Efeitos guiados pela rolagem (ScrollTrigger) ---------- */
-body { overflow-x: clip; } /* os cartões da rolagem lateral passam da borda sem criar barra horizontal */
 
 /* Topo: véu que escurece a foto ao rolar */
 .hero__fundo picture { display: block; }
@@ -769,23 +768,20 @@ body { overflow-x: clip; } /* os cartões da rolagem lateral passam da borda sem
 .dente3d__progresso i { display: block; width: 34px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .22); overflow: hidden; }
 .dente3d__progresso b { display: block; height: 100%; background: var(--caramelo); transform-origin: 0 50%; transform: scaleX(0); }
 
-/* Tratamentos: no computador os cartões andam para o lado enquanto a seção fica parada */
-.trat-dica--role { display: none; }
-.tratamentos--lateral { overflow: visible; }
-.tratamentos--lateral .trat-dica--arraste { display: none; }
-.tratamentos--lateral .trat-dica--role { display: inline; }
-.tratamentos--lateral .carrossel-nav, .tratamentos--lateral .swiper-pagination { display: none; }
-.tratamentos--lateral .tratamentos__swiper { padding-bottom: 8px; }
-.tratamentos--lateral .swiper-slide { width: clamp(300px, 27vw, 350px); margin-right: 24px; }
-.tratamentos--lateral .trat { cursor: default; }
-
 /* Primeira consulta: linha que se desenha e passos que acendem */
 .passos__trilho { position: relative; }
 .passos__linha {
-  display: none; position: absolute; top: 27px; left: 28px; width: 75%; height: 3px; z-index: 1;
+  display: none; position: absolute; top: 27px; left: 28px; width: 75%; height: 3px;
   background: var(--madeira); border-radius: 2px; transform-origin: 0 50%; transform: scaleX(0);
 }
 .passos--rolagem .passos__linha { display: block; }
+/* Atrás dos números: trilho tracejado (no lugar dos tracinhos de cada passo) e a linha; a lista fica numa camada acima */
+.passos--rolagem .passos__trilho::before {
+  content: ""; position: absolute; top: 28px; left: 28px; width: 75%; height: 2px;
+  background: repeating-linear-gradient(90deg, var(--verde) 0 8px, transparent 8px 14px); opacity: .35;
+}
+.passos--rolagem .passos__lista { position: relative; z-index: 1; }
+.passos--rolagem .passos__lista li::after { display: none; }
 .passos--rolagem .passos__lista li::before { transition: background-color .35s, border-color .35s, color .35s, scale .35s; }
 .passos--rolagem .passos__lista li:first-child::before { background: var(--papel); border-color: var(--verde); }
 .passos--rolagem .passos__lista li.aceso::before { background: var(--madeira); border-color: var(--madeira); color: var(--papel); scale: 1.08; }

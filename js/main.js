@@ -434,11 +434,9 @@ if (tecFoto) {
 // ---- Bibliotecas externas (carregadas com defer) ----
 window.addEventListener("DOMContentLoaded", () => {
   const existe = (s) => document.querySelector(s);   // cada página tem só parte dos blocos
-  // Carrossel de tratamentos (no computador, com animação, vira rolagem lateral: bloco "Tratamentos" abaixo)
-  let swiperTrat = null;
-  const ligaSwiperTrat = () => {
-    if (!window.Swiper || !existe(".tratamentos__swiper") || swiperTrat) return;
-    swiperTrat = new Swiper(".tratamentos__swiper", {
+  // Carrossel de tratamentos
+  if (window.Swiper && existe(".tratamentos__swiper")) {
+    new Swiper(".tratamentos__swiper", {
       slidesPerView: 1.12,
       spaceBetween: 16,
       grabCursor: true,
@@ -452,9 +450,7 @@ window.addEventListener("DOMContentLoaded", () => {
         960: { slidesPerView: 3.15, spaceBetween: 24 },
       },
     });
-  };
-  const desligaSwiperTrat = () => { swiperTrat?.destroy(true, true); swiperTrat = null; };
-  if (!window.gsap || !window.ScrollTrigger || reduzMovimento) ligaSwiperTrat();
+  }
 
   // Carrossel de avaliações
   if (window.Swiper && existe(".avaliacoes__swiper")) {
@@ -630,40 +626,6 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   const mm = gsap.matchMedia();
-
-  // ---- Tratamentos: no computador, a seção fica parada e os cartões andam para o lado ----
-  if (existe(".tratamentos__swiper")) {
-    mm.add({ mesa: "(min-width: 961px)", toque: "(max-width: 960px)" }, (ctx) => {
-      if (ctx.conditions.toque) { ligaSwiperTrat(); return desligaSwiperTrat; }
-      const secao = document.querySelector(".tratamentos");
-      const caixa = secao.querySelector(".tratamentos__swiper");
-      const trilho = secao.querySelector(".swiper-wrapper");
-      secao.classList.add("tratamentos--lateral");
-      const distancia = () => Math.max(0, trilho.scrollWidth - trilho.clientWidth);
-      const st = gsap.to(trilho, {
-        x: () => -distancia(), ease: "none",
-        scrollTrigger: {
-          trigger: secao, pin: true, scrub: 0.6, invalidateOnRefresh: true,
-          start: () => (secao.offsetHeight < window.innerHeight - 90 ? "center center+=40" : "top 80px"),
-          end: () => "+=" + distancia(),
-        },
-      }).scrollTrigger;
-      // Quem navega pelo teclado: ao focar um cartão fora da tela, a página rola até ele aparecer
-      const foco = (e) => {
-        const cartao = e.target.closest(".trat");
-        if (!cartao) return;
-        caixa.scrollLeft = 0;
-        const p = gsap.utils.clamp(0, 1, (cartao.offsetLeft + cartao.offsetWidth - trilho.clientWidth + 24) / (distancia() || 1));
-        const alvo = st.start + p * (st.end - st.start);
-        if (window.lenis) window.lenis.scrollTo(alvo, { immediate: true }); else window.scrollTo(0, alvo);
-      };
-      secao.addEventListener("focusin", foco);
-      return () => {
-        secao.classList.remove("tratamentos--lateral");
-        secao.removeEventListener("focusin", foco);
-      };
-    });
-  }
 
   // ---- Primeira consulta: no computador, a seção fica parada, a linha se desenha e cada passo acende ----
   if (existe(".passos__trilho")) {
