@@ -718,8 +718,84 @@ p { margin: 0; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
+/* ---------- Efeitos guiados pela rolagem (ScrollTrigger) ---------- */
+body { overflow-x: clip; } /* os cartões da rolagem lateral passam da borda sem criar barra horizontal */
+
+/* Topo: véu que escurece a foto ao rolar */
+.hero__fundo picture { display: block; }
+.hero__veu { position: absolute; inset: 0; z-index: -1; background: var(--verde); opacity: 0; pointer-events: none; }
+
+/* Frase que ganha cor palavra por palavra */
+.frase { padding: clamp(84px, 12vw, 160px) var(--gutter) clamp(8px, 2vw, 24px); }
+.frase__texto {
+  max-width: 980px; margin: 0 auto; text-align: center;
+  font-family: var(--serif); font-size: clamp(1.9rem, 4.6vw, 3.6rem); line-height: 1.16; letter-spacing: -0.015em;
+  color: var(--verde);
+}
+.frase__texto em { font-style: normal; color: var(--madeira); }
+
+/* Dente 3D */
+.dente3d { background: var(--verde); color: var(--papel); margin-top: clamp(72px, 10vw, 128px); overflow: hidden; }
+.dente3d__inner {
+  max-width: var(--largura); margin: 0 auto; min-height: min(100svh, 860px);
+  padding: clamp(56px, 8vw, 96px) var(--gutter);
+  display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(24px, 5vw, 72px); align-items: center;
+}
+.dente3d__palco { position: relative; aspect-ratio: 1; width: 100%; max-width: 560px; justify-self: center; }
+.dente3d__palco::before { /* brilho suave atrás do dente */
+  content: ""; position: absolute; inset: 12%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(201, 146, 99, .28), rgba(201, 146, 99, 0));
+}
+.dente3d__reserva, .dente3d__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dente3d__reserva { object-fit: contain; }
+.dente3d__canvas { opacity: 0; }
+.dente3d--3d .dente3d__canvas { opacity: 1; }
+.dente3d--3d .dente3d__reserva { visibility: hidden; }
+.dente3d .rotulo { color: var(--caramelo); }
+.dente3d h2 { color: var(--papel); margin-bottom: 30px; }
+.dente3d__etapas { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; counter-reset: etapa; }
+.dente3d__etapas li { counter-increment: etapa; padding-left: 64px; position: relative; }
+.dente3d__etapas li::before {
+  content: "0" counter(etapa); position: absolute; left: 0; top: .1em;
+  font-family: var(--serif); font-size: 1.5rem; color: var(--caramelo);
+}
+.dente3d__etapas strong { display: block; font-family: var(--serif); font-weight: 400; font-size: 1.45rem; line-height: 1.25; }
+.dente3d__etapas span { display: block; margin-top: 6px; color: rgba(255, 255, 255, .74); max-width: 42ch; }
+/* No computador, a seção fica parada e as etapas se revezam no mesmo lugar */
+.dente3d--fixo .dente3d__etapas { gap: 0; }
+.dente3d--fixo .dente3d__etapas li { grid-area: 1 / 1; }
+.dente3d__progresso { display: none; }
+.dente3d--fixo .dente3d__progresso { display: flex; gap: 8px; margin-top: 34px; }
+.dente3d__progresso i { display: block; width: 34px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+.dente3d__progresso b { display: block; height: 100%; background: var(--caramelo); transform-origin: 0 50%; transform: scaleX(0); }
+
+/* Tratamentos: no computador os cartões andam para o lado enquanto a seção fica parada */
+.trat-dica--role { display: none; }
+.tratamentos--lateral { overflow: visible; }
+.tratamentos--lateral .trat-dica--arraste { display: none; }
+.tratamentos--lateral .trat-dica--role { display: inline; }
+.tratamentos--lateral .carrossel-nav, .tratamentos--lateral .swiper-pagination { display: none; }
+.tratamentos--lateral .tratamentos__swiper { padding-bottom: 8px; }
+.tratamentos--lateral .swiper-slide { width: clamp(300px, 27vw, 350px); margin-right: 24px; }
+.tratamentos--lateral .trat { cursor: default; }
+
+/* Primeira consulta: linha que se desenha e passos que acendem */
+.passos__trilho { position: relative; }
+.passos__linha {
+  display: none; position: absolute; top: 27px; left: 28px; width: 75%; height: 3px; z-index: 1;
+  background: var(--madeira); border-radius: 2px; transform-origin: 0 50%; transform: scaleX(0);
+}
+.passos--rolagem .passos__linha { display: block; }
+.passos--rolagem .passos__lista li::before { transition: background-color .35s, border-color .35s, color .35s, scale .35s; }
+.passos--rolagem .passos__lista li:first-child::before { background: var(--papel); border-color: var(--verde); }
+.passos--rolagem .passos__lista li.aceso::before { background: var(--madeira); border-color: var(--madeira); color: var(--papel); scale: 1.08; }
+.passos--rolagem .passos__lista h3, .passos--rolagem .passos__lista p { transition: opacity .35s; }
+.passos--rolagem .passos__lista li:not(.aceso) h3, .passos--rolagem .passos__lista li:not(.aceso) p { opacity: .32; }
+
 /* ---------- Responsivo ---------- */
 @media (max-width: 960px) {
+  .dente3d__inner { grid-template-columns: 1fr; min-height: 0; }
+  .dente3d__palco { max-width: 420px; }
   .hero { align-items: flex-end; min-height: calc(100svh - 64px); }
   .hero__fundo { width: 100%; }
   .hero__fundo img { object-position: 44% 12%; }

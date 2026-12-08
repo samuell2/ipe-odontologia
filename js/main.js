@@ -434,9 +434,11 @@ if (tecFoto) {
 // ---- Bibliotecas externas (carregadas com defer) ----
 window.addEventListener("DOMContentLoaded", () => {
   const existe = (s) => document.querySelector(s);   // cada página tem só parte dos blocos
-  // Carrossel de tratamentos
-  if (window.Swiper && existe(".tratamentos__swiper")) {
-    new Swiper(".tratamentos__swiper", {
+  // Carrossel de tratamentos (no computador, com animação, vira rolagem lateral: bloco "Tratamentos" abaixo)
+  let swiperTrat = null;
+  const ligaSwiperTrat = () => {
+    if (!window.Swiper || !existe(".tratamentos__swiper") || swiperTrat) return;
+    swiperTrat = new Swiper(".tratamentos__swiper", {
       slidesPerView: 1.12,
       spaceBetween: 16,
       grabCursor: true,
@@ -450,7 +452,9 @@ window.addEventListener("DOMContentLoaded", () => {
         960: { slidesPerView: 3.15, spaceBetween: 24 },
       },
     });
-  }
+  };
+  const desligaSwiperTrat = () => { swiperTrat?.destroy(true, true); swiperTrat = null; };
+  if (!window.gsap || !window.ScrollTrigger || reduzMovimento) ligaSwiperTrat();
 
   // Carrossel de avaliações
   if (window.Swiper && existe(".avaliacoes__swiper")) {
@@ -579,6 +583,105 @@ window.addEventListener("DOMContentLoaded", () => {
       y: -60, autoAlpha: 0.2, ease: "none",
       scrollTrigger: { trigger: ".hero", start: "center top+=30%", end: "bottom top", scrub: true },
     });
+
+    // Saída do topo: a foto se aproxima e escurece; a logo sobe, diminui e some (cada um num elemento próprio)
+    const saida = { trigger: ".hero", start: "top top", end: "bottom top", scrub: true };
+    gsap.to(".hero__fundo picture", { scale: 1.12, transformOrigin: "50% 30%", ease: "none", scrollTrigger: saida });
+    gsap.fromTo(".hero__veu", { opacity: 0 }, { opacity: 0.6, ease: "none", scrollTrigger: saida });
+    gsap.to(".hero__titulo--logo", {
+      y: -90, scale: 0.9, autoAlpha: 0, transformOrigin: "0% 100%", ease: "power1.in",
+      scrollTrigger: { trigger: ".hero", start: "top top", end: "55% top", scrub: true },
+    });
+  }
+
+  // ---- Ícone do topo: o dente vai sendo desenhado conforme a página avança e se completa no fim ----
+  if (existe(".marca__traco")) {
+    gsap.set(".marca__traco", { attr: { "stroke-dasharray": "1 2", "stroke-dashoffset": 1 } });   // traço do tamanho do contorno, escondido
+    gsap.set(".marca__dente", { opacity: 0.28 });
+    gsap.timeline({ scrollTrigger: { trigger: document.documentElement, start: "top top", end: "bottom bottom", scrub: 0.4, refreshPriority: -1 } })   // calcula por último, depois das seções presas
+      .to(".marca__traco", { attr: { "stroke-dashoffset": 0 }, duration: 0.94, ease: "none" })
+      .to(".marca__dente", { opacity: 1, duration: 0.06, ease: "none" });
+  }
+
+  // ---- Frase: cada palavra ganha cor conforme a rolagem ----
+  if (existe(".frase__texto")) {
+    const texto = document.querySelector(".frase__texto");
+    const palavras = [];
+    const quebra = (no) => [...no.childNodes].forEach((n) => {
+      if (n.nodeType !== Node.TEXT_NODE) return quebra(n);
+      const pedacos = document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach((p) => {
+        if (!p) return;
+        if (/^\s+$/.test(p)) return pedacos.append(p);
+        const span = document.createElement("span");
+        span.className = "frase__palavra";
+        span.textContent = p;
+        pedacos.append(span);
+        palavras.push(span);
+      });
+      n.replaceWith(pedacos);
+    });
+    quebra(texto);
+    gsap.set(palavras, { color: "#D5C8B6" });
+    gsap.to(palavras, {
+      color: (i, el) => (el.closest("em") ? "#9C6535" : "#1F3A32"), ease: "none", stagger: 0.1,
+      scrollTrigger: { trigger: texto, start: "top 82%", end: "bottom 42%", scrub: 0.5 },
+    });
+  }
+
+  const mm = gsap.matchMedia();
+
+  // ---- Tratamentos: no computador, a seção fica parada e os cartões andam para o lado ----
+  if (existe(".tratamentos__swiper")) {
+    mm.add({ mesa: "(min-width: 961px)", toque: "(max-width: 960px)" }, (ctx) => {
+      if (ctx.conditions.toque) { ligaSwiperTrat(); return desligaSwiperTrat; }
+      const secao = document.querySelector(".tratamentos");
+      const caixa = secao.querySelector(".tratamentos__swiper");
+      const trilho = secao.querySelector(".swiper-wrapper");
+      secao.classList.add("tratamentos--lateral");
+      const distancia = () => Math.max(0, trilho.scrollWidth - trilho.clientWidth);
+      const st = gsap.to(trilho, {
+        x: () => -distancia(), ease: "none",
+        scrollTrigger: {
+          trigger: secao, pin: true, scrub: 0.6, invalidateOnRefresh: true,
+          start: () => (secao.offsetHeight < window.innerHeight - 90 ? "center center+=40" : "top 80px"),
+          end: () => "+=" + distancia(),
+        },
+      }).scrollTrigger;
+      // Quem navega pelo teclado: ao focar um cartão fora da tela, a página rola até ele aparecer
+      const foco = (e) => {
+        const cartao = e.target.closest(".trat");
+        if (!cartao) return;
+        caixa.scrollLeft = 0;
+        const p = gsap.utils.clamp(0, 1, (cartao.offsetLeft + cartao.offsetWidth - trilho.clientWidth + 24) / (distancia() || 1));
+        const alvo = st.start + p * (st.end - st.start);
+        if (window.lenis) window.lenis.scrollTo(alvo, { immediate: true }); else window.scrollTo(0, alvo);
+      };
+      secao.addEventListener("focusin", foco);
+      return () => {
+        secao.classList.remove("tratamentos--lateral");
+        secao.removeEventListener("focusin", foco);
+      };
+    });
+  }
+
+  // ---- Primeira consulta: no computador, a seção fica parada, a linha se desenha e cada passo acende ----
+  if (existe(".passos__trilho")) {
+    mm.add("(min-width: 961px)", () => {
+      const secao = document.querySelector(".passos");
+      const itens = gsap.utils.toArray(".passos__lista li");
+      const acende = (p) => itens.forEach((li, i) => li.classList.toggle("aceso", p >= i / (itens.length - 1) - 0.001));
+      secao.classList.add("passos--rolagem");
+      acende(0);
+      gsap.timeline({
+        onUpdate() { acende(this.progress()); },
+        scrollTrigger: { trigger: secao, start: "center center", end: "+=900", pin: true, scrub: 0.6 },
+      }).fromTo(".passos__linha", { scaleX: 0 }, { scaleX: 1, ease: "none" });
+      return () => {
+        secao.classList.remove("passos--rolagem");
+        itens.forEach((li) => li.classList.remove("aceso"));
+      };
+    });
   }
 
   // ---- Textos de todas as seções (rótulos, títulos, parágrafos, listas) ----
@@ -685,6 +788,8 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   // Recalcula as posições quando fontes e imagens terminam de carregar (mudam a altura da página)
+  ScrollTrigger.sort();
+  ScrollTrigger.refresh();
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
   window.addEventListener("load", () => ScrollTrigger.refresh());
   // ...e sempre que a altura da página mudar depois disso (ex.: blocos que aparecem ou somem no agendamento)

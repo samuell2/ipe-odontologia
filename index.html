@@ -62,7 +62,7 @@
   <header class="topo" id="topo">
     <div class="topo__inner">
       <a href="#" class="marca" aria-label="Dr. Flavio Schvartz Meireles, início">
-        <svg class="marca__icone" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><path fill="#C99263" d="M14 9c-4 0-6.5 3-6.5 7.5 0 5.5 2.5 8.5 3.8 14.6.6 3 1.8 4.9 3.7 4.9s2.5-3.7 3.1-6.7c.6-2.4 1.2-3.7 1.9-3.7s1.3 1.3 1.9 3.7c.6 3 1.2 6.7 3.1 6.7s3.1-1.9 3.7-4.9c1.3-6.1 3.8-9.1 3.8-14.6C32.5 12 30 9 26 9c-3 0-4.2 1.8-6 1.8S17 9 14 9Z"/></svg>
+        <svg class="marca__icone" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><path class="marca__dente" fill="#C99263" d="M14 9c-4 0-6.5 3-6.5 7.5 0 5.5 2.5 8.5 3.8 14.6.6 3 1.8 4.9 3.7 4.9s2.5-3.7 3.1-6.7c.6-2.4 1.2-3.7 1.9-3.7s1.3 1.3 1.9 3.7c.6 3 1.2 6.7 3.1 6.7s3.1-1.9 3.7-4.9c1.3-6.1 3.8-9.1 3.8-14.6C32.5 12 30 9 26 9c-3 0-4.2 1.8-6 1.8S17 9 14 9Z"/><path class="marca__traco" fill="none" stroke="#C99263" stroke-width="1.6" stroke-linejoin="round" pathLength="1" d="M14 9c-4 0-6.5 3-6.5 7.5 0 5.5 2.5 8.5 3.8 14.6.6 3 1.8 4.9 3.7 4.9s2.5-3.7 3.1-6.7c.6-2.4 1.2-3.7 1.9-3.7s1.3 1.3 1.9 3.7c.6 3 1.2 6.7 3.1 6.7s3.1-1.9 3.7-4.9c1.3-6.1 3.8-9.1 3.8-14.6C32.5 12 30 9 26 9c-3 0-4.2 1.8-6 1.8S17 9 14 9Z"/></svg>
         <span class="marca__texto"><strong>Dr. Flavio Schvartz Meireles</strong><em>Cirurgião-dentista · Araxá</em></span>
       </a>
 
@@ -92,6 +92,7 @@
           <img src="img/fotos/dr-flavio-1600.jpg" srcset="img/fotos/dr-flavio-900.jpg 900w, img/fotos/dr-flavio-1600.jpg 1600w" sizes="(max-width: 960px) 100vw, 70vw" width="1600" height="2133" alt="" fetchpriority="high">
         </picture>
       </div>
+      <div class="hero__veu" aria-hidden="true"></div>
       <div class="hero__conteudo">
         <p class="hero__sobre">Cirurgião-dentista em Araxá, MG</p>
         <!-- Logo redesenhada em vetor: cada traço é "desenhado" na abertura (js/main.js, bloco Topo) -->
@@ -161,6 +162,11 @@
       </ul>
     </section>
 
+    <!-- FRASE: cada palavra ganha cor conforme a rolagem (js/main.js, bloco "Frase") -->
+    <section class="frase" aria-label="Como o Dr. Flavio atende">
+      <p class="frase__texto">Atendimento feito pessoalmente, <em>do primeiro exame ao fim do tratamento.</em></p>
+    </section>
+
     <!-- SOBRE O DR. FLAVIO -->
     <section class="secao sobre" id="sobre">
       <div class="sobre__fotos">
@@ -225,11 +231,32 @@
       </div>
     </section>
 
+    <!-- DENTE 3D: gira com a rolagem (js/dente3d.js, Three.js). Sem WebGL ou com movimento reduzido, mostra a imagem fixa. -->
+    <section class="dente3d" id="precisao" aria-labelledby="dente3d-titulo">
+      <div class="dente3d__inner">
+        <div class="dente3d__palco" aria-hidden="true">
+          <img class="dente3d__reserva" src="img/dente-3d.webp" width="900" height="900" alt="" loading="lazy">
+          <canvas class="dente3d__canvas"></canvas>
+        </div>
+        <div class="dente3d__texto">
+          <p class="rotulo">Precisão em cada detalhe</p>
+          <h2 id="dente3d-titulo">Cada dente, visto por inteiro.</h2>
+          <!-- CONFIRMAR com o Dr. Flavio se os textos descrevem o jeito dele de trabalhar -->
+          <ol class="dente3d__etapas">
+            <li><strong>Olhar de perto</strong><span>A avaliação começa pelos detalhes: cada face do dente é examinada com calma.</span></li>
+            <li><strong>Planejar antes de tratar</strong><span>Você entende o que será feito, em que ordem e por quê, antes da primeira etapa.</span></li>
+            <li><strong>Preservar o que é seu</strong><span>Sempre que possível, o tratamento mantém o dente natural e saudável.</span></li>
+          </ol>
+          <div class="dente3d__progresso" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i></div>
+        </div>
+      </div>
+    </section>
+
     <!-- TRATAMENTOS (carrossel) -->
     <section class="secao tratamentos" id="tratamentos">
       <div class="secao__cabeca">
         <h2>Tratamentos</h2>
-        <p>Do check-up de rotina ao implante. Arraste para ver todos e agende direto pelo cartão.</p>
+        <p>Do check-up de rotina ao implante. <span class="trat-dica trat-dica--arraste">Arraste para ver todos</span><span class="trat-dica trat-dica--role">Role a página para ver todos</span> e agende direto pelo cartão.</p>
         <div class="carrossel-nav">
           <button class="carrossel-nav__btn" id="trat-prev" aria-label="Tratamento anterior">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
@@ -423,6 +450,8 @@
     <!-- PRIMEIRA CONSULTA (sequência real, por isso numerada) -->
     <section class="secao passos" id="primeira-consulta">
       <h2>Como é a primeira consulta</h2>
+      <div class="passos__trilho">
+      <span class="passos__linha" aria-hidden="true"></span>
       <ol class="passos__lista">
         <li>
           <h3>Você escolhe o horário</h3>
@@ -441,6 +470,7 @@
           <p>Começamos pelo que é urgente e organizamos o resto conforme sua agenda.</p>
         </li>
       </ol>
+      </div>
     </section>
 
     <!-- DÚVIDAS -->
@@ -515,5 +545,6 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/ScrollTrigger.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js" defer></script>
   <script src="js/main.js" defer></script>
+  <script type="module" src="js/dente3d.js"></script>
 </body>
 </html>

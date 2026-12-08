@@ -24,6 +24,22 @@ Site estático (HTML, CSS e JS puros, sem build). Publicado na Vercel a partir d
 - Um bloco com rolagem própria leva `data-lenis-prevent` (ex.: a lista de serviços).
 - Para usar o 3D: `<script type="module">import * as THREE from "three"; import { OrbitControls } from "three/addons/controls/OrbitControls.js";</script>`. Ao trocar a versão, troque nos dois endereços do importmap.
 
+## Efeitos guiados pela rolagem (ScrollTrigger)
+
+| Onde | O que acontece | Computador | Celular |
+|---|---|---|---|
+| Topo | A foto se aproxima e escurece; a logo sobe e some | sim | sim |
+| Frase depois da faixa | Cada palavra ganha cor conforme a rolagem | sim | sim |
+| Precisão em cada detalhe (`#precisao`) | Dente 3D (Three.js) dá uma volta; as 3 etapas se revezam com a seção parada | seção presa | o dente gira e as etapas aparecem em lista |
+| Tratamentos | Seção parada e os cartões andam para o lado | seção presa | carrossel de arrastar (Swiper) |
+| Primeira consulta | Seção parada, a linha se desenha e cada passo acende | seção presa | lista normal |
+| Ícone do topo | O dente é desenhado conforme a página avança e se completa no fim | sim | sim |
+
+- "Computador" = tela com 961 px ou mais (`gsap.matchMedia`). Ao mudar o tamanho da janela, os efeitos trocam sozinhos.
+- Com movimento reduzido não há seções presas: o 3D vira a imagem fixa `img/dente-3d.webp` e os tratamentos voltam ao carrossel.
+- Dente 3D: `js/dente3d.js` (módulo, só na página principal) carrega `img/dente.glb` (~370 KB) apenas quando a seção se aproxima, e só redesenha quando a rolagem muda. Sem WebGL, fica a imagem fixa. O modelo é gerado por `fontes/gera-dente-3d.py`.
+- Os textos das três etapas estão marcados com `CONFIRMAR` no HTML.
+
 ## Logo
 
 A logo foi redesenhada em vetor (`img/logo-dr-flavio.svg`) e aparece no topo da página principal, embutida no `index.html` para ser "desenhada" traço a traço na abertura (bloco "Topo" do `js/main.js`). O dente e cada letra são traços de caneta; as cores ficam no degradê `logo-ouro`.
