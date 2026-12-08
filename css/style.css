@@ -28,6 +28,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+html.lenis { scroll-behavior: auto; } /* com o Lenis ativo, só ele suaviza a rolagem */
 body {
   margin: 0;
   font-family: var(--sans);

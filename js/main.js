@@ -325,7 +325,9 @@ agendaForm.addEventListener("submit", (e) => {
   const falhou = (alvo) => {
     agendaStatus.className = "resumo__nota falha";
     agendaStatus.textContent = "Falta completar o pedido.";
-    alvo?.closest("fieldset, .campo")?.scrollIntoView({ behavior: reduzMovimento ? "auto" : "smooth", block: "center" });
+    const bloco = alvo?.closest("fieldset, .campo");
+    if (bloco && window.lenis) window.lenis.scrollTo(bloco, { offset: -Math.max(100, (innerHeight - bloco.offsetHeight) / 2) });
+    else bloco?.scrollIntoView({ behavior: reduzMovimento ? "auto" : "smooth", block: "center" });
     alvo?.focus({ preventScroll: true });
   };
   const okNome = erroCampo(f.nome, nome.length < 2 ? "Informe seu nome." : "");
@@ -476,6 +478,32 @@ window.addEventListener("DOMContentLoaded", () => {
   }
   gsap.registerPlugin(ScrollTrigger);
 
+  // ---- Rolagem suave (Lenis) sincronizada com o GSAP ----
+  // No celular a rolagem continua a nativa (syncTouch desligado); com movimento reduzido nem chega aqui.
+  if (window.Lenis) {
+    const lenis = new Lenis({
+      lerp: 0.1,
+      allowNestedScroll: true,                                      // listas com rolagem própria continuam rolando
+    });
+    window.lenis = lenis;
+    lenis.on("scroll", ScrollTrigger.update);                 // 1. cada rolagem avisa o ScrollTrigger
+    gsap.ticker.add((time) => lenis.raf(time * 1000));        // 2. o Lenis anda no relógio do GSAP
+    gsap.ticker.lagSmoothing(0);                              // 3. sem atraso artificial
+
+    // Links internos (#sobre, #tratamentos...) deslizam pelo Lenis, parando abaixo do topo fixo (scroll-padding-top)
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest('a[href*="#"]');
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || url.pathname !== location.pathname || !url.hash) return;
+      const alvo = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+      if (!alvo) return;
+      e.preventDefault();
+      lenis.scrollTo(alvo);
+      history.pushState(null, "", url.hash);
+    });
+  }
+
   /* Regras para as animações não brigarem entre si:
      1. Cada elemento tem no máximo UMA animação mexendo em cada propriedade (x, y, scale, opacity).
      2. O estado inicial é aplicado na hora (antes de o elemento aparecer na tela), nunca dentro do onEnter.
@@ -580,7 +608,7 @@ window.addEventListener("DOMContentLoaded", () => {
     // A lista de serviços rola por dentro: revela todos de uma vez, a partir da própria lista
     gsap.set(".servico", { autoAlpha: 0, x: -24 });
     ScrollTrigger.create({
-      trigger: ".servicos", start: "top 90%", once: true,
+      trigger: ".servicos", start: "top 97%", once: true,
       onEnter: () => gsap.to(".servico", { autoAlpha: 1, x: 0, duration: 0.45, stagger: 0.05, ease: "power2.out", overwrite: true }),
     });
     // O calendário aparece inteiro (revelar linha por linha deixava metade dele escondida)
@@ -659,6 +687,12 @@ window.addEventListener("DOMContentLoaded", () => {
   // Recalcula as posições quando fontes e imagens terminam de carregar (mudam a altura da página)
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
   window.addEventListener("load", () => ScrollTrigger.refresh());
+  // ...e sempre que a altura da página mudar depois disso (ex.: blocos que aparecem ou somem no agendamento)
+  let esperaRefresh;
+  new ResizeObserver(() => {
+    clearTimeout(esperaRefresh);
+    esperaRefresh = setTimeout(() => ScrollTrigger.refresh(), 150);
+  }).observe(document.body);
 
   if (quadro) {
     // A barra do antes/depois faz uma "demonstração" quando aparece

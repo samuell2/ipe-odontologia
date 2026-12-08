@@ -16,7 +16,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.css">
   <link rel="stylesheet" href="css/style.css">
+  <!-- Three.js (3D): mapa de importação, pronto para usar com <script type="module"> import * as THREE from "three" -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body class="pagina-agendar">
   <a class="skip" href="#agendar">Pular para o agendamento</a>
@@ -70,7 +80,7 @@
           </div>
           <fieldset class="etapa" id="etapa-servico" data-modo="agendar encaminhar">
             <legend><span class="etapa__num">1</span> <span id="servico-titulo">Serviços</span> <small class="etapa__dica" id="servico-dica">escolha um ou mais</small></legend>
-            <div class="servicos" role="presentation">
+            <div class="servicos" role="presentation" data-lenis-prevent>
               <label class="servico"><input type="checkbox" name="servico" value="Avaliação (primeira consulta)" data-duracao="50 min"><span class="servico__nome"><b>Avaliação (primeira consulta)</b><small>Exame completo e plano por escrito</small></span><span class="servico__tempo">50 min</span></label>
               <label class="servico"><input type="checkbox" name="servico" value="Limpeza e prevenção" data-duracao="40 min"><span class="servico__nome"><b>Limpeza e prevenção</b><small>Tártaro, polimento e flúor</small></span><span class="servico__tempo">40 min</span></label>
               <label class="servico"><input type="checkbox" name="servico" value="Clareamento" data-duracao="1h30"><span class="servico__nome"><b>Clareamento</b><small>Sessão de consultório</small></span><span class="servico__tempo">1h30</span></label>
@@ -200,6 +210,7 @@
   <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js" defer></script>
   <script src="js/main.js" defer></script>
 </body>
 </html>

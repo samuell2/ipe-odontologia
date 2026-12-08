@@ -10,6 +10,20 @@ Site estático (HTML, CSS e JS puros, sem build). Publicado na Vercel a partir d
 - `js/main.js`: WhatsApp, horários do agendamento, carrossel e animações
 - `img/fotos/`: fotos do Dr. Flavio (por enquanto, imagens padrão)
 
+## Bibliotecas (todas por CDN, sem instalação nem build)
+
+| Biblioteca | Versão | Para quê |
+|---|---|---|
+| GSAP + ScrollTrigger | 3 | Animações; o ScrollTrigger liga as animações à rolagem |
+| Lenis | 1.3.30 | Rolagem suave no computador (no celular fica a rolagem nativa). Desligado com movimento reduzido |
+| Three.js | 0.187.0 | 3D. Já mapeado no `<script type="importmap">` das duas páginas; ainda não há cena no site |
+| Swiper | 11 | Carrosséis |
+
+- A "cola" Lenis + GSAP fica em `js/main.js`, logo após `gsap.registerPlugin(ScrollTrigger)`. O Lenis anda no relógio do GSAP e avisa o ScrollTrigger a cada rolagem.
+- Links internos (`#sobre`, `#tratamentos`...) deslizam pelo Lenis e param abaixo do topo fixo (`scroll-padding-top`).
+- Um bloco com rolagem própria leva `data-lenis-prevent` (ex.: a lista de serviços).
+- Para usar o 3D: `<script type="module">import * as THREE from "three"; import { OrbitControls } from "three/addons/controls/OrbitControls.js";</script>`. Ao trocar a versão, troque nos dois endereços do importmap.
+
 ## Logo
 
 A logo foi redesenhada em vetor (`img/logo-dr-flavio.svg`) e aparece no topo da página principal, embutida no `index.html` para ser "desenhada" traço a traço na abertura (bloco "Topo" do `js/main.js`). O dente e cada letra são traços de caneta; as cores ficam no degradê `logo-ouro`.
