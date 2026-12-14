@@ -10,6 +10,13 @@ Site estático (HTML, CSS e JS puros, sem build). Publicado na Vercel a partir d
 - `js/main.js`: WhatsApp, horários do agendamento, carrossel e animações
 - `img/fotos/`: fotos do Dr. Flavio (por enquanto, imagens padrão)
 
+## Hospedagem: Cloudflare (Workers com arquivos estáticos)
+
+- `wrangler.jsonc`: o site é a própria pasta do repositório (`assets.directory: "./"`), sem etapa de build.
+- `.assetsignore`: o que não vai para o ar (`.git`, `fontes/`, `README.md`, configuração).
+- Painel da Cloudflare: **Workers & Pages → Create → Import a repository → samuell2/ipe-odontologia**. Comando de build vazio; comando de deploy `npx wrangler deploy`. Cada envio para a `main` publica sozinho.
+- Teste local, sem publicar: `npx wrangler deploy --dry-run`.
+
 ## Bibliotecas (todas por CDN, sem instalação nem build)
 
 | Biblioteca | Versão | Para quê |

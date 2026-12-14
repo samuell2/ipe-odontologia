@@ -1,0 +1,9 @@
+# Arquivos do repositório que não devem ir para o ar
+.git
+.gitignore
+.assetsignore
+wrangler.jsonc
+README.md
+fontes
+node_modules
+.wrangler

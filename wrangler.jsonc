@@ -1,0 +1,10 @@
+// Hospedagem na Cloudflare (Workers com arquivos estáticos).
+// O site é a própria pasta do repositório; não há etapa de build.
+// Cada envio para a main publica sozinho (Workers Builds conectado ao GitHub).
+{
+  "name": "dr-flavio-meireles",
+  "compatibility_date": "2026-12-14",
+  "assets": {
+    "directory": "./"
+  }
+}
